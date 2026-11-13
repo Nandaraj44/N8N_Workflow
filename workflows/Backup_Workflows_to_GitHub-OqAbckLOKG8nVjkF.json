@@ -1,0 +1,236 @@
+{
+  "id": "OqAbckLOKG8nVjkF",
+  "name": "Backup Workflows to GitHub",
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-13T02:05:44.291Z",
+  "updatedAt": "2026-11-13T02:19:21.177Z",
+  "isArchived": false,
+  "versionId": "2156fc51-5574-43ea-ae8e-882eb57ee3b2",
+  "triggerCount": 0,
+  "nodes": [
+    {
+      "id": "aa36565a-c742-40ed-826e-0e14926cbb19",
+      "name": "Daily at 2 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "52f57ec8-71fa-4615-bec9-b42cc3521575",
+      "name": "Get All Workflows",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "workflow",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "activeWorkflows": false,
+          "excludePinnedData": true
+        }
+      },
+      "credentials": {
+        "n8nApi": {
+          "id": "6UWP8jeKG2DSTBcq",
+          "name": "n8n_API_KEY"
+        }
+      }
+    },
+    {
+      "id": "58319dec-78e7-49c8-9905-a0283378c1af",
+      "name": "Prepare Backup File",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "path",
+              "name": "filePath",
+              "type": "string",
+              "value": "=workflows/{{ $json.name.replace(/[^a-zA-Z0-9-_]+/g, \"_\") }}-{{ $json.id }}.json"
+            },
+            {
+              "id": "content",
+              "name": "fileContent",
+              "type": "string",
+              "value": "={{ JSON.stringify($json, null, 2) }}"
+            },
+            {
+              "id": "msg",
+              "name": "commitMessage",
+              "type": "string",
+              "value": "=Backup \"{{ $json.name }}\" ({{ $now.toFormat(\"yyyy-MM-dd\") }})"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a21834fb-8c30-41f7-a4a4-a586783e3230",
+      "name": "Update File in GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "edit",
+        "authentication": "oAuth2",
+        "owner": {
+          "__rl": true,
+          "value": "https://github.com/Nandaraj44",
+          "mode": "url"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "N8N_Workflow",
+          "mode": "list",
+          "cachedResultName": "N8N_Workflow",
+          "cachedResultUrl": "https://github.com/Nandaraj44/N8N_Workflow"
+        },
+        "filePath": "={{ $json.filePath }}",
+        "binaryData": false,
+        "fileContent": "={{ $json.fileContent }}",
+        "commitMessage": "={{ $json.commitMessage }}"
+      },
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BiRGBYP3TBfO1mX3",
+          "name": "Nanda GitHub"
+        }
+      },
+      "webhookId": "792750a1-d630-4185-b3af-f619dc8ecec2",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "51bb651e-d1a3-4910-b9f3-e84a8e58a663",
+      "name": "Create File in GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "create",
+        "authentication": "oAuth2",
+        "owner": {
+          "__rl": true,
+          "value": "https://github.com/Nandaraj44",
+          "mode": "url"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "N8N_Workflow",
+          "mode": "list",
+          "cachedResultName": "N8N_Workflow",
+          "cachedResultUrl": "https://github.com/Nandaraj44/N8N_Workflow"
+        },
+        "filePath": "={{ $(\"Prepare Backup File\").item.json.filePath }}",
+        "binaryData": false,
+        "fileContent": "={{ $(\"Prepare Backup File\").item.json.fileContent }}",
+        "commitMessage": "={{ $(\"Prepare Backup File\").item.json.commitMessage }}"
+      },
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BiRGBYP3TBfO1mX3",
+          "name": "Nanda GitHub"
+        }
+      },
+      "webhookId": "4e5d9fbf-82d2-4ca5-ae71-5cedd92e66b7"
+    }
+  ],
+  "connections": {
+    "Daily at 2 AM": {
+      "main": [
+        [
+          {
+            "node": "Get All Workflows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Workflows": {
+      "main": [
+        [
+          {
+            "node": "Prepare Backup File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Backup File": {
+      "main": [
+        [
+          {
+            "node": "Update File in GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update File in GitHub": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Create File in GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "OqAbckLOKG8nVjkF",
+      "projectId": "UZpSEltiWgVuVdfp",
+      "createdAt": "2026-11-13T02:05:44.292Z",
+      "updatedAt": "2026-11-13T02:05:44.292Z"
+    }
+  ],
+  "activeVersion": null
+}
