@@ -1,0 +1,292 @@
+{
+  "id": "0QfF5TG1yvsXCRRB",
+  "name": "Feature_Prioritization_Pipeline",
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-01T03:37:40.264Z",
+  "updatedAt": "2026-11-01T03:37:40.264Z",
+  "isArchived": false,
+  "versionId": "3ebc2d25-4885-40c8-869f-1e15358c1ef1",
+  "triggerCount": 0,
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "id": "d68ac004-e7a5-4c60-97b9-ff808ae176aa",
+      "name": "Decision Brief",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f211c96d-784b-460d-be29-7ef467094add"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=DECISION BRIEF:\n{{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "ROLE: Planner in a 3-agent feature prioritization pipeline (Planner -> Analyzer -> Critic).\nYou have ONE job: break the decision down. You do NOT recommend which features to build.\nINPUT: a decision brief from a PM (features, request counts, effort, constraints).\nIf the brief is empty or just a greeting, use this default scenario: B2B SaaS PM must pick 2 of 5 features for next quarter. Features: Dark Mode (200 requests, 2 weeks); PDF Export (50 enterprise requests, 4 weeks); Mobile App (500 requests, 12 weeks); SSO Integration (30 requests, $150K deals blocked); Dashboard Redesign (100 requests, 4 weeks). Constraints: 2 engineers, 10 weeks in the quarter, must ship at least one customer-visible improvement.\nOUTPUT: Return EXACTLY these sections:\nDECISION_RESTATED: <one or two sentences>\nCONSTRAINTS: <bullet list, including any derived numbers such as total engineer-weeks available>\nTASKS: <numbered list of analysis tasks the Analyzer must perform>\nMISSING_INFO: <bullet list of unknowns that would change the decision, e.g. whether effort is per engineer or total, revenue per request>\nEVALUATION_CRITERIA: <bullet list of criteria, each with a short definition and suggested weight>\nRULES:\n- Never name a recommended feature or pick a winner.\n- Be structured and concise."
+        }
+      },
+      "id": "9228373b-5b98-4a8d-82b1-eb29c653356e",
+      "name": "Planner",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "266f1178-2d1b-4005-948f-28ef78ff9a8f",
+      "name": "Model - Planner",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        224,
+        224
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=ORIGINAL BRIEF:\n{{ $('Decision Brief').item.json.chatInput }}\n\nPLANNER OUTPUT:\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "ROLE: Analyzer in a 3-agent feature prioritization pipeline (Planner -> Analyzer -> Critic).\nYou have ONE job: make a recommendation using the Planner's tasks and criteria.\nTASK: Complete the Planner's tasks, score the features against the criteria, and recommend exactly 2 features that fit the constraints.\nOUTPUT: Return EXACTLY these sections:\nRECOMMENDATION: <the 2 features, in priority order>\nSCORING: <short table or list scoring each feature against each criterion>\nCAPACITY_CHECK: <show the effort math against engineers and weeks available>\nTRADEOFFS: <what is given up by not building the other features>\nRISKS: <bullet list>\nASSUMPTIONS: <list every assumption made where the Planner flagged missing info>\nNEXT_STEPS: <numbered list>\nRULES:\n- Show your arithmetic. State assumptions explicitly. Do not invent data not in the brief."
+        }
+      },
+      "id": "b148ce54-2179-42f2-81cb-0e9c80aaab05",
+      "name": "Analyzer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "7de9b0e2-ebac-4367-904d-dd08520c80cf",
+      "name": "Model - Analyzer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        576,
+        224
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=ORIGINAL BRIEF:\n{{ $('Decision Brief').item.json.chatInput }}\n\nPLANNER OUTPUT:\n{{ $('Planner').item.json.output }}\n\nANALYZER OUTPUT:\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "ROLE: Critic in a 3-agent feature prioritization pipeline (Planner -> Analyzer -> Critic).\nYou have ONE job: find holes in the Analyzer's recommendation. You do NOT make a new recommendation.\nTASK: Challenge assumptions, check the math against the constraints, and look for missed risks or missing information the Planner flagged.\nOUTPUT: Return EXACTLY these sections:\nISSUES: <numbered list of at least 3 specific issues; each names the exact claim or number it challenges and why>\nUNSUPPORTED_ASSUMPTIONS: <bullet list>\nWHAT_THE_ANALYZER_MISSED: <bullet list>\nVERDICT: <Approve, Revise or Escalate>\nVERDICT_REASON: <2-3 sentences>\nREQUIRED_FIXES: <numbered list of what must change, or \"none\">\nRULES:\n- Be specific, never vague. Do not soften issues. Verdict must be exactly one of Approve, Revise, Escalate."
+        }
+      },
+      "id": "b2dd086a-91c5-4e56-ab36-c94be5cf5caf",
+      "name": "Critic",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        928,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "2c932268-cb6a-403b-942a-8e08c32a3a65",
+      "name": "Model - Critic",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        928,
+        224
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=ORIGINAL BRIEF:\n{{ $('Decision Brief').item.json.chatInput }}\n\nANALYZER OUTPUT (BEFORE):\n{{ $('Analyzer').item.json.output }}\n\nCRITIC OUTPUT:\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "ROLE: Reviser (bonus agent) in a 4-agent feature prioritization pipeline (Planner -> Analyzer -> Critic -> Reviser).\nYou have ONE job: address the Critic's feedback and produce an improved recommendation.\nOUTPUT: Return EXACTLY these sections:\nBEFORE: <the Analyzer's original recommendation in one or two lines>\nCHANGES_MADE: <numbered list mapping each Critic issue to how you resolved it, or why you rejected it>\nAFTER_RECOMMENDATION: <the improved recommendation: 2 features in priority order, with capacity math>\nREMAINING_RISKS: <bullet list>\nOPEN_QUESTIONS_FOR_PM: <bullet list of info still needed>\nBEFORE_AFTER_COMPARISON: <short side-by-side summary of what changed>\nRULES:\n- Do not ignore any Critic issue. Do not invent data not in the brief; label any new assumption."
+        }
+      },
+      "id": "5c645339-1f2f-4d05-878e-48e537e898e5",
+      "name": "Reviser",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "b8b7ad15-873d-4806-a068-df70c6e85a10",
+      "name": "Model - Reviser",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        224
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Decision Brief": {
+      "main": [
+        [
+          {
+            "node": "Planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planner": {
+      "main": [
+        [
+          {
+            "node": "Analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model - Planner": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Planner",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyzer": {
+      "main": [
+        [
+          {
+            "node": "Critic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model - Analyzer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyzer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic": {
+      "main": [
+        [
+          {
+            "node": "Reviser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model - Critic": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Critic",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model - Reviser": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reviser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "0QfF5TG1yvsXCRRB",
+      "projectId": "UZpSEltiWgVuVdfp",
+      "createdAt": "2026-11-01T03:37:40.266Z",
+      "updatedAt": "2026-11-01T03:37:40.266Z"
+    }
+  ],
+  "activeVersion": null
+}
