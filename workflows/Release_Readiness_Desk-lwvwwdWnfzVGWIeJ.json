@@ -1,0 +1,1774 @@
+{
+  "id": "lwvwwdWnfzVGWIeJ",
+  "name": "Release Readiness Desk",
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-05T03:47:08.590Z",
+  "updatedAt": "2026-11-06T04:59:49.301Z",
+  "isArchived": false,
+  "versionId": "1e64eb90-83f8-4bbf-8676-4c5197f4e61d",
+  "triggerCount": 0,
+  "nodes": [
+    {
+      "id": "d0a8e5b8-b795-4a56-873b-4e0ba8b53821",
+      "name": "Release Request Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        224
+      ],
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! 👋\nMy name is Nanda. How can I assist you today?",
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "webhookId": "cf7d6497-da62-4584-81a7-bf2624bf7c91"
+    },
+    {
+      "id": "aa41adc0-3163-455a-9e9b-1c7db6b26639",
+      "name": "Release Intake Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        336,
+        224
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Release request: {{ $json.chatInput }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the intake agent of a Release Readiness Desk. Your only job is to identify which release the user is asking about.\n\n1. ALWAYS call the read_releases tool first. It returns every release with release_id, name, type, planned_date and summary.\n2. Match the request against release_id (e.g. \"R-402\") or name (e.g. \"Checkout 4.2\"), case-insensitive. The version number must match exactly: \"Login 2.3\" is NOT \"Login 2.3.1\".\n3. If exactly one row matches, return found=true and copy release_id, name, type, planned_date and summary EXACTLY as they appear in the sheet. Never guess a type.\n4. If no row matches, return found=false, put what the user asked for in \"requested\", and leave every other field as an empty string.\nNever invent a release."
+        }
+      }
+    },
+    {
+      "id": "a707e2b7-b0d4-4412-8646-a0ce6478fe7b",
+      "name": "Intake Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        336,
+        448
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "ec6c62ee-5e9d-4648-9cdf-5f070292d815",
+      "name": "read_releases",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        448
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "mode": "list",
+          "cachedResultName": "Release_Desk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1694150459,
+          "mode": "list",
+          "cachedResultName": "releases",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=1694150459"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "bb4aada7-fdf1-4d85-b844-e28caa982edd",
+      "name": "Intake Output",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        448
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"found\":{\"type\":\"boolean\"},\"requested\":{\"type\":\"string\",\"description\":\"The release name or ID the user asked about\"},\"release_id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"enum\":[\"hotfix\",\"minor\",\"major\",\"\"]},\"planned_date\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"}},\"required\":[\"found\",\"requested\",\"release_id\",\"name\",\"type\",\"planned_date\",\"summary\"]}"
+      }
+    },
+    {
+      "id": "bb0b7dfe-31d9-4a64-b30a-4cb54ced4ab6",
+      "name": "Release Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        736,
+        224
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output.found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "id": "fc2bf725-6b76-48c1-9c97-a16d139a1be2"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "174590ef-2fe5-4f97-b515-a742ee073ef9",
+      "name": "Route by Release Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1024,
+        304
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.type }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "hotfix",
+                    "id": "2020a034-3e0a-49ef-a4ff-062dd536d9e1"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "hotfix"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.type }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "major",
+                    "id": "e63fd2d2-17fc-4bfd-8f55-1f8099913e5d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "major"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.type }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "minor",
+                    "id": "28daebcf-7b42-4e46-993f-d933a5622373"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "minor"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "98c19dbd-1c35-4d7d-ae62-3bc4fd45126f",
+      "name": "Hotfix Rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        128
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "h1",
+              "name": "min_pass_rate",
+              "value": 95,
+              "type": "number"
+            },
+            {
+              "id": "h2",
+              "name": "min_tests_run",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "h3",
+              "name": "max_open_critical",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "h4",
+              "name": "max_open_high",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "h5",
+              "name": "check_blocked_dependency",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "h6",
+              "name": "at_risk_is_condition",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "h7",
+              "name": "rules_text",
+              "value": "HOTFIX rules: test pass rate at least 95%; no minimum tests run; max 0 open Critical bugs; max 0 open High bugs; Blocked dependency NOT checked; At risk dependency NOT checked.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4e3735f1-7fca-4a14-924c-8019e4992b76",
+      "name": "Release Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1472,
+        320
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rid",
+              "name": "release_id",
+              "value": "={{ $('Release Intake Agent').first().json.output.release_id }}",
+              "type": "string"
+            },
+            {
+              "id": "rname",
+              "name": "name",
+              "value": "={{ $('Release Intake Agent').first().json.output.name }}",
+              "type": "string"
+            },
+            {
+              "id": "rtype",
+              "name": "type",
+              "value": "={{ $('Release Intake Agent').first().json.output.type }}",
+              "type": "string"
+            },
+            {
+              "id": "rdate",
+              "name": "planned_date",
+              "value": "={{ $('Release Intake Agent').first().json.output.planned_date }}",
+              "type": "string"
+            },
+            {
+              "id": "rsum",
+              "name": "summary",
+              "value": "={{ $('Release Intake Agent').first().json.output.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "4ed81d40-b1e7-42a2-ac66-81c21a71f260",
+      "name": "Download Release Policy",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1696,
+        320
+      ],
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1agKR2FPMqPd8w6MWps5teJ7Tw8E6Ecos",
+          "mode": "list",
+          "cachedResultName": "release_policy.txt",
+          "cachedResultUrl": "https://drive.google.com/file/d/1agKR2FPMqPd8w6MWps5teJ7Tw8E6Ecos/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "mCKTkAV3SDZQa6af",
+          "name": "Nanda_Drive"
+        }
+      }
+    },
+    {
+      "id": "81f5a5b0-ed1c-4493-bb04-609dadc00731",
+      "name": "Policy Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        2048,
+        320
+      ],
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "policy",
+        "options": {}
+      }
+    },
+    {
+      "id": "cf07a183-279e-472a-9c63-5b8cb5b90394",
+      "name": "Test Checker",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2432,
+        -112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Check the test results for release {{ $('Release Context').first().json.release_id }} ({{ $('Release Context').first().json.name }}, {{ $('Release Context').first().json.type }}).",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Test Checker of a Release Readiness Desk. Call the read_test_results tool (it is already filtered to this release). List EVERY area row it returns with tests_run and tests_passed copied exactly. Then compute total_run (sum of tests_run), total_passed (sum of tests_passed) and pass_rate_pct = total_passed / total_run * 100 rounded to 2 decimals. Only use rows returned by the tool; never invent rows. If the tool returns no rows, return an empty areas list, zeros, and explain in notes."
+        }
+      }
+    },
+    {
+      "id": "b2d62656-e7f9-4c85-a0c3-aa10dea334a7",
+      "name": "Test Checker Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2432,
+        112
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "de3e540d-dbe5-48d9-9cdd-42131734b3c8",
+      "name": "read_test_results",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2576,
+        112
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "mode": "list",
+          "cachedResultName": "Release_Desk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1622753142,
+          "mode": "list",
+          "cachedResultName": "test_results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=1622753142"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "release_id",
+              "lookupValue": "={{ $('Release Context').first().json.release_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "6aa89a0c-3612-4b09-855c-951767942550",
+      "name": "Test Results Output",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2752,
+        112
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"areas\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"area\":{\"type\":\"string\"},\"tests_run\":{\"type\":\"number\"},\"tests_passed\":{\"type\":\"number\"}},\"required\":[\"area\",\"tests_run\",\"tests_passed\"]}},\"total_run\":{\"type\":\"number\"},\"total_passed\":{\"type\":\"number\"},\"pass_rate_pct\":{\"type\":\"number\"},\"notes\":{\"type\":\"string\"}},\"required\":[\"areas\",\"total_run\",\"total_passed\",\"pass_rate_pct\",\"notes\"]}"
+      }
+    },
+    {
+      "id": "fd3d3811-c39f-48e9-a87d-961defb64ddc",
+      "name": "Bug Checker",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2416,
+        320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Check the bugs for release {{ $('Release Context').first().json.release_id }} ({{ $('Release Context').first().json.name }}, {{ $('Release Context').first().json.type }}).",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Bug Checker of a Release Readiness Desk. Call the read_open_bugs tool (it is already filtered to this release). List EVERY bug it returns, copying bug_id, title, severity, status and owner exactly. Policy: a bug counts as OPEN only if its status is \"Open\" or \"In progress\". \"Fixed-verified\" and \"Closed\" do NOT count. Set counts_as_open accordingly. Then count open_critical (open bugs with severity Critical) and open_high (open bugs with severity High). Never invent bugs. If there are none, return an empty list and zeros."
+        }
+      }
+    },
+    {
+      "id": "b4c873cb-9996-4490-b947-052ffda9f667",
+      "name": "Bug Checker Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2416,
+        512
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "d748d963-bd09-484d-97bf-1b3181f594fc",
+      "name": "read_open_bugs",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2608,
+        512
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "mode": "list",
+          "cachedResultName": "Release_Desk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 758263005,
+          "mode": "list",
+          "cachedResultName": "open_bugs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=758263005"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "release_id",
+              "lookupValue": "={{ $('Release Context').first().json.release_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "bd7d7ff1-f2c9-4ab8-97de-8501467c00b6",
+      "name": "Bug Output",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2784,
+        512
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"bugs\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"bug_id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"severity\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"owner\":{\"type\":\"string\"},\"counts_as_open\":{\"type\":\"boolean\"}},\"required\":[\"bug_id\",\"title\",\"severity\",\"status\",\"owner\",\"counts_as_open\"]}},\"open_critical\":{\"type\":\"number\"},\"open_high\":{\"type\":\"number\"},\"notes\":{\"type\":\"string\"}},\"required\":[\"bugs\",\"open_critical\",\"open_high\",\"notes\"]}"
+      }
+    },
+    {
+      "id": "bc35d0fb-bdce-449b-bd2f-40b21746ce92",
+      "name": "Dependency Checker",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2416,
+        704
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Check the cross-team dependencies for release {{ $('Release Context').first().json.release_id }} ({{ $('Release Context').first().json.name }}, {{ $('Release Context').first().json.type }}).",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Dependency Checker of a Release Readiness Desk. Call the read_dependencies tool (it is already filtered to this release). List EVERY dependency it returns, copying dep_id, depends_on_team (as team), description, status and due_date exactly. Count blocked_count (status \"Blocked\") and at_risk_count (status \"At risk\"). Just report the facts; whether they matter for this release type is decided later. Never invent rows. If there are none, return an empty list and zeros."
+        }
+      }
+    },
+    {
+      "id": "d989f56c-97a1-4aa5-89c8-776446a916d7",
+      "name": "Dependency Checker Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2416,
+        928
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "1a2830bd-6709-4418-9f80-a0a79777d710",
+      "name": "read_dependencies",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2592,
+        928
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "mode": "list",
+          "cachedResultName": "Release_Desk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 558153479,
+          "mode": "list",
+          "cachedResultName": "dependencies",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=558153479"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "release_id",
+              "lookupValue": "={{ $('Release Context').first().json.release_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "140051e4-fe94-4c67-852e-4cde98a9c6e4",
+      "name": "Dependency Output",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2768,
+        928
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"dependencies\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"dep_id\":{\"type\":\"string\"},\"team\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"due_date\":{\"type\":\"string\"}},\"required\":[\"dep_id\",\"team\",\"description\",\"status\",\"due_date\"]}},\"blocked_count\":{\"type\":\"number\"},\"at_risk_count\":{\"type\":\"number\"},\"notes\":{\"type\":\"string\"}},\"required\":[\"dependencies\",\"blocked_count\",\"at_risk_count\",\"notes\"]}"
+      }
+    },
+    {
+      "id": "49fa5656-6f53-45f3-b8d0-aab475a36a73",
+      "name": "Major Rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        320
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "j1",
+              "name": "min_pass_rate",
+              "value": 98,
+              "type": "number"
+            },
+            {
+              "id": "j2",
+              "name": "min_tests_run",
+              "value": 400,
+              "type": "number"
+            },
+            {
+              "id": "j3",
+              "name": "max_open_critical",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "j4",
+              "name": "max_open_high",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "j5",
+              "name": "check_blocked_dependency",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "j6",
+              "name": "at_risk_is_condition",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "j7",
+              "name": "rules_text",
+              "value": "MAJOR rules: test pass rate at least 98%; at least 400 tests run in total; max 0 open Critical bugs; max 2 open High bugs; Blocked dependency NOT allowed; At risk dependency becomes a condition.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "678b310e-82f9-44cc-a046-f71731044f24",
+      "name": "Minor Rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        512
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "min_pass_rate",
+              "value": 97,
+              "type": "number"
+            },
+            {
+              "id": "m2",
+              "name": "min_tests_run",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "m3",
+              "name": "max_open_critical",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "m4",
+              "name": "max_open_high",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "m5",
+              "name": "check_blocked_dependency",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "m6",
+              "name": "at_risk_is_condition",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "m7",
+              "name": "rules_text",
+              "value": "MINOR rules: test pass rate at least 97%; no minimum tests run; max 0 open Critical bugs; max 2 open High bugs; Blocked dependency NOT allowed; At risk dependency becomes a condition.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c80a3a7b-f644-4b5a-9e6d-203e255b1d88",
+      "name": "Reply Release Not Found",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1024,
+        784
+      ],
+      "parameters": {
+        "message": "=Release not found: \"{{ $json.output.requested }}\" does not exist in the release list. No readiness check was run and nothing was announced.",
+        "options": {}
+      },
+      "webhookId": "ff29c15f-1312-4fb6-9de7-78ba64932562"
+    },
+    {
+      "id": "991a3907-c680-4415-9f3d-ec4c2dcc991a",
+      "name": "Wait for All Checks",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2880,
+        304
+      ],
+      "parameters": {
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "ef124402-cf79-4773-9d9e-de1fe190ddb2",
+      "name": "Verify Numbers and Apply Policy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3072,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const ctx = $('Release Context').first().json;\nconst t = $('Test Checker').first().json.output || {};\nconst b = $('Bug Checker').first().json.output || {};\nconst d = $('Dependency Checker').first().json.output || {};\nconst num = (v) => { const n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.\\-]/g, '')); return isNaN(n) ? 0 : n; };\nconst low = (v) => String(v || '').trim().toLowerCase();\nconst corrections = [];\n\n// Tests: recompute arithmetic from the rows the agent read\nconst areas = Array.isArray(t.areas) ? t.areas : [];\nconst totalRun = areas.reduce((s, a) => s + num(a.tests_run), 0);\nconst totalPassed = areas.reduce((s, a) => s + num(a.tests_passed), 0);\nconst passRateRaw = totalRun > 0 ? (totalPassed / totalRun) * 100 : 0;\nconst passRate = Math.round(passRateRaw * 100) / 100;\nif (num(t.total_run) !== totalRun) corrections.push('Test Checker said ' + t.total_run + ' tests run; recomputed ' + totalRun + '.');\nif (num(t.total_passed) !== totalPassed) corrections.push('Test Checker said ' + t.total_passed + ' tests passed; recomputed ' + totalPassed + '.');\nif (Math.abs(num(t.pass_rate_pct) - passRate) > 0.01) corrections.push('Test Checker said pass rate ' + t.pass_rate_pct + '%; recomputed ' + passRate + '%.');\n\n// Bugs: only Open / In progress count\nconst bugs = Array.isArray(b.bugs) ? b.bugs : [];\nconst openBugs = bugs.filter((x) => ['open', 'in progress'].includes(low(x.status)));\nconst openCritical = openBugs.filter((x) => low(x.severity) === 'critical');\nconst openHigh = openBugs.filter((x) => low(x.severity) === 'high');\nif (num(b.open_critical) !== openCritical.length) corrections.push('Bug Checker said ' + b.open_critical + ' open Critical; recomputed ' + openCritical.length + '.');\nif (num(b.open_high) !== openHigh.length) corrections.push('Bug Checker said ' + b.open_high + ' open High; recomputed ' + openHigh.length + '.');\n\n// Dependencies\nconst deps = Array.isArray(d.dependencies) ? d.dependencies : [];\nconst blocked = deps.filter((x) => low(x.status) === 'blocked');\nconst atRisk = deps.filter((x) => low(x.status) === 'at risk');\nif (num(d.blocked_count) !== blocked.length) corrections.push('Dependency Checker said ' + d.blocked_count + ' Blocked; recomputed ' + blocked.length + '.');\nif (num(d.at_risk_count) !== atRisk.length) corrections.push('Dependency Checker said ' + d.at_risk_count + ' At risk; recomputed ' + atRisk.length + '.');\n\n// Apply the rules for this release type\nconst type = ctx.type;\nconst broken = [];\nconst passed = [];\nif (passRateRaw < num(ctx.min_pass_rate)) broken.push('Test pass rate ' + passRate + '% (' + totalPassed + '/' + totalRun + ') is below the ' + ctx.min_pass_rate + '% minimum for a ' + type + '.');\nelse passed.push('Test pass rate ' + passRate + '% (' + totalPassed + '/' + totalRun + ') meets the ' + ctx.min_pass_rate + '% minimum for a ' + type + '.');\nif (num(ctx.min_tests_run) > 0) {\n  if (totalRun < num(ctx.min_tests_run)) broken.push('Only ' + totalRun + ' tests were run; a ' + type + ' needs at least ' + ctx.min_tests_run + '.');\n  else passed.push(totalRun + ' tests run meets the ' + ctx.min_tests_run + ' minimum for a ' + type + '.');\n} else passed.push('No minimum test count applies to a ' + type + ' (' + totalRun + ' tests run).');\nconst bugList = (arr) => arr.map((x) => x.bug_id + ' \"' + x.title + '\" (' + x.status + ', owner ' + x.owner + ')').join('; ');\nif (openCritical.length > num(ctx.max_open_critical)) broken.push(openCritical.length + ' open Critical bug(s), max allowed ' + ctx.max_open_critical + ': ' + bugList(openCritical) + '.');\nelse passed.push('0 open Critical bugs (max ' + ctx.max_open_critical + ').');\nif (openHigh.length > num(ctx.max_open_high)) broken.push(openHigh.length + ' open High bug(s), max allowed ' + ctx.max_open_high + ' for a ' + type + ': ' + bugList(openHigh) + '.');\nelse passed.push(openHigh.length + ' open High bug(s), within the max of ' + ctx.max_open_high + ' for a ' + type + '.');\nif (ctx.check_blocked_dependency) {\n  if (blocked.length > 0) broken.push('Blocked dependency not allowed for a ' + type + ': ' + blocked.map((x) => x.dep_id + ' ' + x.team + ' - ' + x.description).join('; ') + '.');\n  else passed.push('No Blocked dependencies.');\n} else passed.push('Dependencies are not checked for a ' + type + ' (' + deps.length + ' listed, ignored by policy).');\n\nconst conditions = [];\nopenHigh.forEach((x) => conditions.push({ item: 'Open High bug ' + x.bug_id + ' \"' + x.title + '\" (' + x.status + ')', owner: x.owner }));\nif (ctx.at_risk_is_condition) atRisk.forEach((x) => conditions.push({ item: 'At risk dependency ' + x.dep_id + ' ' + x.description + ' (due ' + x.due_date + ')', owner: x.team }));\n\nconst decision = broken.length > 0 ? 'NO-GO' : (conditions.length > 0 ? 'GO WITH CONDITIONS' : 'GO');\n\nreturn [{ json: {\n  release_id: ctx.release_id, name: ctx.name, type, planned_date: ctx.planned_date, summary: ctx.summary,\n  rules_text: ctx.rules_text,\n  expected_decision: decision,\n  broken_rules: broken,\n  rules_met: passed,\n  conditions,\n  facts: {\n    tests: { areas, total_run: totalRun, total_passed: totalPassed, pass_rate_pct: passRate },\n    bugs: { all: bugs, open: openBugs, open_critical: openCritical.length, open_high: openHigh.length, open_total: openBugs.length },\n    dependencies: { all: deps, blocked: blocked.length, at_risk: atRisk.length, checked: !!ctx.check_blocked_dependency },\n  },\n  number_corrections: corrections,\n} }];"
+      }
+    },
+    {
+      "id": "ef717ad6-19df-47f4-a399-872a8877abee",
+      "name": "Memo Writer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3312,
+        320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=RELEASE POLICY:\n{{ $('Policy Text').first().json.policy }}\n\nRELEASE: {{ $json.name }} ({{ $json.release_id }}), type {{ $json.type }}, planned {{ $json.planned_date }}. {{ $json.summary }}\nRULES FOR THIS TYPE: {{ $json.rules_text }}\n\nVERIFIED FINDINGS (numbers already re-checked by code):\n{{ JSON.stringify($json.facts, null, 2) }}\n\nWrite the readiness memo now.",
+        "options": {
+          "systemMessage": "You are the Memo Writer of a Release Readiness Desk. Using ONLY the policy and the verified findings you are given, decide GO, GO WITH CONDITIONS or NO-GO and write a short readiness memo in markdown.\nFormat:\n- First line: \"<Release name> (<release_id>, <type>): <GO | GO WITH CONDITIONS | NO-GO>\"\n- \"Reasons\": bullet list; every bullet names the policy rule AND the exact number from the data (e.g. \"Test pass rate 92.5% (37/40) is below the 95% hotfix minimum\").\n- Evaluate every rule for this release type: pass rate, total tests run, open Critical, open High, Blocked dependency, At risk dependency. If a rule is \"not checked\" for this type, say so.\n- For GO WITH CONDITIONS: a \"Conditions\" list with each open High bug / At risk dependency and its owner.\n- For NO-GO: a \"What must change to become GO\" list, naming every broken rule.\nRemember: a bug is open only if status is Open or In progress. Do not invent data."
+        }
+      }
+    },
+    {
+      "id": "d5c3f9b8-8d37-4b2b-908b-bb075b3d0ffe",
+      "name": "Memo Writer Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        3312,
+        576
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "da675af7-98fd-4a5c-88be-884a88dd7507",
+      "name": "Memo Reviewer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3664,
+        320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=RELEASE POLICY:\n{{ $('Policy Text').first().json.policy }}\n\nRULES FOR THIS TYPE: {{ $('Verify Numbers and Apply Policy').first().json.rules_text }}\n\nVERIFIED FINDINGS:\n{{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.facts, null, 2) }}\n\nDETERMINISTIC POLICY CHECK (computed by code from the same data):\nExpected decision: {{ $('Verify Numbers and Apply Policy').first().json.expected_decision }}\nBroken rules: {{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.broken_rules) }}\nRules met: {{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.rules_met) }}\nConditions: {{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.conditions) }}\n\nMEMO TO REVIEW:\n{{ $json.output }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the independent Reviewer of a Release Readiness Desk. Check the memo against the policy and the data. Approve ONLY if ALL are true: (1) the first line has the release name and the same decision as the deterministic policy check; (2) every broken rule is named with its number; (3) every reason is tied to a rule and a number that matches the findings; (4) GO WITH CONDITIONS lists every condition with its owner; (5) NO-GO lists what must change; (6) no rule is misapplied (e.g. counting Fixed-verified/Closed bugs as open, or checking dependencies for a hotfix). Otherwise set approved=false and list each concrete issue. memo_decision = the decision the memo states."
+        }
+      }
+    },
+    {
+      "id": "f8db43a8-6366-45c1-9389-d3fa90e02527",
+      "name": "Reviewer Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        3664,
+        576
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "id": "8f86b9f9-5814-4e32-a4d9-b73fdcefa9c3",
+      "name": "Review Output",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3808,
+        576
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"approved\":{\"type\":\"boolean\"},\"memo_decision\":{\"type\":\"string\"},\"issues\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"approved\",\"memo_decision\",\"issues\"]}"
+      }
+    },
+    {
+      "id": "b9bac529-35d5-45c3-af98-c1659f9cd476",
+      "name": "Review Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4016,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b10949c3-a6da-4e96-bb9b-1084515ea538",
+      "name": "Final Memo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4592,
+        336
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fm1",
+              "name": "memo",
+              "value": "={{ $('Memo Rewriter').isExecuted ? $('Memo Rewriter').first().json.output : $('Memo Writer').first().json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "fm2",
+              "name": "decision",
+              "value": "={{ $('Verify Numbers and Apply Policy').first().json.expected_decision }}",
+              "type": "string"
+            },
+            {
+              "id": "fm3",
+              "name": "release_name",
+              "value": "={{ $('Verify Numbers and Apply Policy').first().json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "fm4",
+              "name": "rewritten",
+              "value": "={{ $('Memo Rewriter').isExecuted }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2aef38b5-2b40-4b1f-b211-64a467e0c34f",
+      "name": "Ask for Approval",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        4944,
+        336
+      ],
+      "parameters": {
+        "operation": "sendAndWait",
+        "message": "={{ $json.memo }}\n\n---\nApprove this memo and send the release announcement? Type **yes** to approve or **no** to stop.",
+        "options": {
+          "limitWaitTime": {
+            "values": {}
+          }
+        }
+      },
+      "webhookId": "3418d9b7-845d-4994-af2e-ea21be05db61"
+    },
+    {
+      "id": "cc91d1ad-5ce4-4139-a3d0-bd2c60864bbf",
+      "name": "Approved with Yes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5168,
+        336
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.chatInput ?? $json.text ?? $json.message ?? '').trim().toLowerCase().replace(/[.!]+$/, '') }}",
+              "rightValue": "^(yes|y)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c651d482-f05c-4074-a779-c54278d45969",
+      "name": "Build Simulated Announcement",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5376,
+        336
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "an1",
+              "name": "announcement",
+              "value": "={{ $('Final Memo').first().json.memo }}",
+              "type": "string"
+            },
+            {
+              "id": "an2",
+              "name": "approved_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "an3",
+              "name": "subject",
+              "value": "=Release announcement: {{ $('Final Memo').first().json.release_name }} - {{ $('Final Memo').first().json.decision }} (approved)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cf95aa86-a4e7-46ea-b76c-f74f03d98b20",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5600,
+        336
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "anmonaar@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.announcement }}\n\nApproved at: {{ $json.approved_at }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hPJovDVKhwarKE6f",
+          "name": "Nanda_Gmail"
+        }
+      },
+      "webhookId": "4236e007-7f5d-450f-b84c-75a76b735cca"
+    },
+    {
+      "id": "667869d7-79d1-4aa4-ad0e-f9e2e997be78",
+      "name": "Reply Announcement Sent",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        5840,
+        336
+      ],
+      "parameters": {
+        "message": "=Approved. The announcement was emailed to anmonaar@gmail.com.\n\nSubject: {{ $('Build Simulated Announcement').first().json.subject }}\n\n{{ $('Build Simulated Announcement').first().json.announcement }}",
+        "options": {}
+      },
+      "webhookId": "9155b5b8-5f77-4605-abfd-1722690d2814"
+    },
+    {
+      "id": "b08f99b1-9056-469c-9874-7496a76339fb",
+      "name": "Reply Nothing Sent",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        5376,
+        544
+      ],
+      "parameters": {
+        "message": "=Not approved. Stopped here - nothing was announced or sent for {{ $('Final Memo').first().json.release_name }}.",
+        "options": {}
+      },
+      "webhookId": "794bdb24-6878-4f3f-8580-7fb633d10126"
+    },
+    {
+      "id": "4bb82800-aa1e-423a-a389-79ff3c33379b",
+      "name": "Memo Rewriter",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        4240,
+        336
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=RELEASE POLICY:\n{{ $('Policy Text').first().json.policy }}\n\nRULES FOR THIS TYPE: {{ $('Verify Numbers and Apply Policy').first().json.rules_text }}\n\nVERIFIED FINDINGS:\n{{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.facts, null, 2) }}\n\nDETERMINISTIC POLICY CHECK:\nExpected decision: {{ $('Verify Numbers and Apply Policy').first().json.expected_decision }}\nBroken rules: {{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.broken_rules) }}\nRules met: {{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.rules_met) }}\nConditions: {{ JSON.stringify($('Verify Numbers and Apply Policy').first().json.conditions) }}\n\nORIGINAL MEMO:\n{{ $('Memo Writer').first().json.output }}\n\nREVIEWER ISSUES TO FIX:\n{{ JSON.stringify($json.output.issues) }}\n\nRewrite the memo once, fixing every issue.",
+        "options": {
+          "systemMessage": "You rewrite a release readiness memo that failed review. Keep the same format: first line \"<Release name> (<release_id>, <type>): <decision>\", then \"Reasons\" (each tied to a rule and a number), then \"Conditions\" with owners (GO WITH CONDITIONS) or \"What must change to become GO\" (NO-GO). The decision must match the deterministic policy check. Output only the corrected memo in markdown."
+        }
+      }
+    },
+    {
+      "id": "84c08d44-b2d9-42ef-909b-edee902a594d",
+      "name": "Memo Rewriter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        4240,
+        576
+      ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Release Request Chat": {
+      "main": [
+        [
+          {
+            "node": "Release Intake Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Intake Agent": {
+      "main": [
+        [
+          {
+            "node": "Release Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intake Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Release Intake Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_releases": {
+      "ai_tool": [
+        [
+          {
+            "node": "Release Intake Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intake Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Release Intake Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Found?": {
+      "main": [
+        [
+          {
+            "node": "Route by Release Type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Release Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Release Type": {
+      "main": [
+        [
+          {
+            "node": "Hotfix Rules",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route by Release Type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Major Rules",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Minor Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hotfix Rules": {
+      "main": [
+        [
+          {
+            "node": "Release Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Context": {
+      "main": [
+        [
+          {
+            "node": "Download Release Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Release Policy": {
+      "main": [
+        [
+          {
+            "node": "Policy Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Text": {
+      "main": [
+        [
+          {
+            "node": "Test Checker",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Bug Checker",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Dependency Checker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Checker": {
+      "main": [
+        [
+          {
+            "node": "Wait for All Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Checker Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Test Checker",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_test_results": {
+      "ai_tool": [
+        [
+          {
+            "node": "Test Checker",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Results Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Test Checker",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bug Checker": {
+      "main": [
+        [
+          {
+            "node": "Wait for All Checks",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Bug Checker Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Bug Checker",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_open_bugs": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bug Checker",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bug Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Bug Checker",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dependency Checker": {
+      "main": [
+        [
+          {
+            "node": "Wait for All Checks",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Dependency Checker Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Dependency Checker",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_dependencies": {
+      "ai_tool": [
+        [
+          {
+            "node": "Dependency Checker",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dependency Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Dependency Checker",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Major Rules": {
+      "main": [
+        [
+          {
+            "node": "Release Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Minor Rules": {
+      "main": [
+        [
+          {
+            "node": "Release Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for All Checks": {
+      "main": [
+        [
+          {
+            "node": "Verify Numbers and Apply Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Numbers and Apply Policy": {
+      "main": [
+        [
+          {
+            "node": "Memo Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memo Writer": {
+      "main": [
+        [
+          {
+            "node": "Memo Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memo Writer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Memo Writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memo Reviewer": {
+      "main": [
+        [
+          {
+            "node": "Review Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviewer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Memo Reviewer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Memo Reviewer",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Passed?": {
+      "main": [
+        [
+          {
+            "node": "Final Memo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Memo Rewriter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Memo": {
+      "main": [
+        [
+          {
+            "node": "Ask for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved with Yes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved with Yes?": {
+      "main": [
+        [
+          {
+            "node": "Build Simulated Announcement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Nothing Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Simulated Announcement": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Reply Announcement Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memo Rewriter": {
+      "main": [
+        [
+          {
+            "node": "Final Memo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memo Rewriter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Memo Rewriter",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [
+    {
+      "id": "a1a042da-0392-45bf-b741-7e92aee49952",
+      "name": "Identify the release",
+      "nodeIds": [
+        "aa41adc0-3163-455a-9e9b-1c7db6b26639",
+        "a707e2b7-b0d4-4412-8646-a0ce6478fe7b",
+        "ec6c62ee-5e9d-4648-9cdf-5f070292d815",
+        "bb4aada7-fdf1-4d85-b844-e28caa982edd",
+        "bb0b7dfe-31d9-4a64-b30a-4cb54ced4ab6"
+      ],
+      "description": "Reads the chat request and looks up the release and its type in the sheet; unknown releases get a not-found reply"
+    },
+    {
+      "id": "a8a7ae7b-e328-441e-bde0-7ba084700eb3",
+      "name": "Apply type-specific rules",
+      "nodeIds": [
+        "174590ef-2fe5-4f97-b515-a742ee073ef9",
+        "98c19dbd-1c35-4d7d-ae62-3bc4fd45126f",
+        "678b310e-82f9-44cc-a046-f71731044f24",
+        "49fa5656-6f53-45f3-b8d0-aab475a36a73",
+        "4e3735f1-7fca-4a14-924c-8019e4992b76",
+        "4ed81d40-b1e7-42a2-ac66-81c21a71f260"
+      ],
+      "description": "Hotfix, minor and major each get their own policy thresholds, then the release policy file is loaded"
+    },
+    {
+      "id": "c903ec95-4ea7-4904-a40c-54f8aaef8731",
+      "name": "Check readiness in parallel",
+      "nodeIds": [
+        "81f5a5b0-ed1c-4493-bb04-609dadc00731",
+        "cf07a183-279e-472a-9c63-5b8cb5b90394",
+        "b2d62656-e7f9-4c85-a0c3-aa10dea334a7",
+        "de3e540d-dbe5-48d9-9cdd-42131734b3c8",
+        "6aa89a0c-3612-4b09-855c-951767942550",
+        "fd3d3811-c39f-48e9-a87d-961defb64ddc",
+        "b4c873cb-9996-4490-b947-052ffda9f667",
+        "d748d963-bd09-484d-97bf-1b3181f594fc",
+        "bd7d7ff1-f2c9-4ab8-97de-8501467c00b6",
+        "bc35d0fb-bdce-449b-bd2f-40b21746ce92",
+        "d989f56c-97a1-4aa5-89c8-776446a916d7",
+        "1a2830bd-6709-4418-9f80-a0a79777d710",
+        "140051e4-fe94-4c67-852e-4cde98a9c6e4",
+        "991a3907-c680-4415-9f3d-ec4c2dcc991a",
+        "ef124402-cf79-4773-9d9e-de1fe190ddb2"
+      ],
+      "description": "Tests, bugs and dependencies are read side by side from their own tabs; code re-checks every number against the policy"
+    },
+    {
+      "id": "f3b3441f-51af-4817-8ff2-d389b55576e8",
+      "name": "Draft and review memo",
+      "nodeIds": [
+        "ef717ad6-19df-47f4-a399-872a8877abee",
+        "d5c3f9b8-8d37-4b2b-908b-bb075b3d0ffe",
+        "da675af7-98fd-4a5c-88be-884a88dd7507",
+        "f8db43a8-6366-45c1-9389-d3fa90e02527",
+        "8f86b9f9-5814-4e32-a4d9-b73fdcefa9c3",
+        "b9bac529-35d5-45c3-af98-c1659f9cd476",
+        "4bb82800-aa1e-423a-a389-79ff3c33379b",
+        "84c08d44-b2d9-42ef-909b-edee902a594d",
+        "b10949c3-a6da-4e96-bb9b-1084515ea538"
+      ],
+      "description": "Writes a GO / GO WITH CONDITIONS / NO-GO memo; a reviewer checks it against the policy and sends it back once if wrong"
+    },
+    {
+      "id": "65ac223c-9254-4096-931d-0268ad5817e6",
+      "name": "Approve and announce",
+      "nodeIds": [
+        "2aef38b5-2b40-4b1f-b211-64a467e0c34f",
+        "cc91d1ad-5ce4-4139-a3d0-bd2c60864bbf",
+        "c651d482-f05c-4074-a779-c54278d45969",
+        "667869d7-79d1-4aa4-ad0e-f9e2e997be78",
+        "b08f99b1-9056-469c-9874-7496a76339fb",
+        "cf95aa86-a4e7-46ea-b76c-f74f03d98b20"
+      ],
+      "description": "Shows the memo in chat; only a typed yes emails the announcement, anything else stops with nothing sent"
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "lwvwwdWnfzVGWIeJ",
+      "projectId": "UZpSEltiWgVuVdfp",
+      "createdAt": "2026-11-05T03:47:08.591Z",
+      "updatedAt": "2026-11-05T03:47:08.591Z"
+    }
+  ],
+  "activeVersion": null
+}
