@@ -1,0 +1,253 @@
+{
+  "id": "3PO1bWzMitvRQk9Y",
+  "name": "External_Data_Injust",
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-01T03:16:33.504Z",
+  "updatedAt": "2026-11-01T03:27:36.681Z",
+  "isArchived": false,
+  "versionId": "0966c22b-f22c-44ed-8a4e-fd27ee350831",
+  "triggerCount": 0,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "eeb95387-d26d-4a29-bd59-1cae41473c25",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1ub0LkkBlmKUYmbxRVjsbCQF7mI2ANLeP",
+            "mode": "list",
+            "cachedResultName": "External_Injust_Files",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1ub0LkkBlmKUYmbxRVjsbCQF7mI2ANLeP"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        192,
+        0
+      ],
+      "id": "6561b1aa-9aeb-4bae-96fa-b1c30ca7d476",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "mCKTkAV3SDZQa6af",
+          "name": "Nanda_Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        384,
+        0
+      ],
+      "id": "be0deb93-ebbe-42fd-a077-9e02b7075657",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "mCKTkAV3SDZQa6af",
+          "name": "Nanda_Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "externalmarket",
+          "mode": "list",
+          "cachedResultName": "externalmarket"
+        },
+        "options": {
+          "clearNamespace": true,
+          "pineconeNamespace": "prod"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        608,
+        0
+      ],
+      "id": "3c44b7d8-8b8a-4e6a-b625-ae3655db2fe7",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "EghWxO2OLvKIOkRF",
+          "name": "Nanda_Pinecone"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "=text-embedding-3-large",
+        "options": {
+          "dimensions": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        208
+      ],
+      "id": "762f2083-e7c0-47d9-8445-9f4b6dbce2b3",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "znC4oHq0GCwg2X1c",
+          "name": "Nanda_Open_Router"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        208
+      ],
+      "id": "a6b194fa-1bbf-4ff4-a531-62c6103f557d",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        848,
+        416
+      ],
+      "id": "8b836bf2-c500-444b-98e7-2cdc07edcadb",
+      "name": "Recursive Character Text Splitter"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "3PO1bWzMitvRQk9Y",
+      "projectId": "UZpSEltiWgVuVdfp",
+      "createdAt": "2026-11-01T03:16:33.507Z",
+      "updatedAt": "2026-11-01T03:16:33.507Z"
+    }
+  ],
+  "activeVersion": null
+}
