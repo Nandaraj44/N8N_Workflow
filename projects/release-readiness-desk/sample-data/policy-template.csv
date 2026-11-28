@@ -1,0 +1,2 @@
+release_type,min_pass_rate,min_tests_run,max_open_critical,max_open_high,check_blocked_dependency,at_risk_is_condition
+# Replace this example with the policy format expected by your release-policy node and validate all thresholds with your release owners.

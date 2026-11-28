@@ -1,13 +1,10 @@
 {
-  "id": "OqAbckLOKG8nVjkF",
   "name": "Backup Workflows to GitHub",
   "active": false,
   "activeVersionId": null,
   "createdAt": "2026-11-13T02:05:44.291Z",
   "updatedAt": "2026-11-13T02:19:21.177Z",
   "isArchived": false,
-  "versionId": "2156fc51-5574-43ea-ae8e-882eb57ee3b2",
-  "triggerCount": 0,
   "nodes": [
     {
       "id": "aa36565a-c742-40ed-826e-0e14926cbb19",
@@ -46,12 +43,6 @@
         "filters": {
           "activeWorkflows": false,
           "excludePinnedData": true
-        }
-      },
-      "credentials": {
-        "n8nApi": {
-          "id": "6UWP8jeKG2DSTBcq",
-          "name": "n8n_API_KEY"
         }
       }
     },
@@ -106,28 +97,21 @@
         "authentication": "oAuth2",
         "owner": {
           "__rl": true,
-          "value": "https://github.com/Nandaraj44",
+          "value": "https://github.com/YOUR_GITHUB_OWNER",
           "mode": "url"
         },
         "repository": {
           "__rl": true,
-          "value": "N8N_Workflow",
+          "value": "YOUR_GITHUB_REPO",
           "mode": "list",
-          "cachedResultName": "N8N_Workflow",
-          "cachedResultUrl": "https://github.com/Nandaraj44/N8N_Workflow"
+          "cachedResultName": "YOUR_GITHUB_REPO",
+          "cachedResultUrl": "https://github.com/YOUR_GITHUB_OWNER/YOUR_GITHUB_REPO"
         },
         "filePath": "={{ $json.filePath }}",
         "binaryData": false,
         "fileContent": "={{ $json.fileContent }}",
         "commitMessage": "={{ $json.commitMessage }}"
       },
-      "credentials": {
-        "githubOAuth2Api": {
-          "id": "BiRGBYP3TBfO1mX3",
-          "name": "Nanda GitHub"
-        }
-      },
-      "webhookId": "792750a1-d630-4185-b3af-f619dc8ecec2",
       "onError": "continueErrorOutput"
     },
     {
@@ -145,28 +129,21 @@
         "authentication": "oAuth2",
         "owner": {
           "__rl": true,
-          "value": "https://github.com/Nandaraj44",
+          "value": "https://github.com/YOUR_GITHUB_OWNER",
           "mode": "url"
         },
         "repository": {
           "__rl": true,
-          "value": "N8N_Workflow",
+          "value": "YOUR_GITHUB_REPO",
           "mode": "list",
-          "cachedResultName": "N8N_Workflow",
-          "cachedResultUrl": "https://github.com/Nandaraj44/N8N_Workflow"
+          "cachedResultName": "YOUR_GITHUB_REPO",
+          "cachedResultUrl": "https://github.com/YOUR_GITHUB_OWNER/YOUR_GITHUB_REPO"
         },
         "filePath": "={{ $(\"Prepare Backup File\").item.json.filePath }}",
         "binaryData": false,
         "fileContent": "={{ $(\"Prepare Backup File\").item.json.fileContent }}",
         "commitMessage": "={{ $(\"Prepare Backup File\").item.json.commitMessage }}"
-      },
-      "credentials": {
-        "githubOAuth2Api": {
-          "id": "BiRGBYP3TBfO1mX3",
-          "name": "Nanda GitHub"
-        }
-      },
-      "webhookId": "4e5d9fbf-82d2-4ca5-ae71-5cedd92e66b7"
+      }
     }
   ],
   "connections": {
@@ -220,9 +197,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "meta": null,
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

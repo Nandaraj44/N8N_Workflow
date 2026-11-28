@@ -1,0 +1,7 @@
+Example policy context for the sample workflow:
+
+HOTFIX: at least 95% test pass rate; no minimum test count; no open Critical or High bugs. Blocked and at-risk dependencies are not used by the sample hotfix policy.
+MINOR: at least 97% test pass rate; no minimum test count; no open Critical bugs; at most two open High bugs; no blocked dependency; at-risk dependencies create conditions.
+MAJOR: at least 98% test pass rate and 400 tests run; no open Critical bugs; at most two open High bugs; no blocked dependency; at-risk dependencies create conditions.
+
+These example thresholds mirror the source workflow's Hotfix Rules, Minor Rules and Major Rules nodes. Confirm thresholds with release owners before production use. The workflow reads a Drive text document for supplemental policy context; the code nodes remain the threshold source.

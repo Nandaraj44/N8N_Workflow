@@ -1,0 +1,4 @@
+hotel_id,name,price_per_night_usd,wheelchair_accessible_room,step_free_entrance,accessible_bathroom,distance_to_center_km
+H-LIS-201,Example Riverside Hotel,145,true,true,true,1.2
+H-LIS-202,Sample Central Stay,118,false,true,false,0.8
+H-LIS-203,Demo Garden Hotel,132,true,true,false,2.1

@@ -1,0 +1,2 @@
+release_id,dep_id,depends_on_team,description,status,due_date
+R-EX-01,DEP-EX-1,Platform,Payment gateway config,At risk,2026-12-12

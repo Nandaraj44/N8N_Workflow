@@ -1,0 +1,2 @@
+release_id,name,type,planned_date,summary,min_pass_rate,min_tests_run,max_open_critical,max_open_high,check_blocked_dependency,at_risk_is_condition
+R-EX-01,Sample Checkout 2.0,major,2026-12-15,Fictional checkout launch,98,100,0,0,true,true

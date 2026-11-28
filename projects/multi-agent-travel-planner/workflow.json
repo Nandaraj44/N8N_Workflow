@@ -1,13 +1,10 @@
 {
-  "id": "I6l8ma0yQ8vEAFzZ",
   "name": "Multi_Agent_Workflow",
   "active": false,
   "activeVersionId": null,
-  "createdAt": "2026-11-01T03:36:24.200Z",
+  "createdAt": "2026-11-01T03:36:24.2Z",
   "updatedAt": "2026-11-01T03:37:06.168Z",
   "isArchived": false,
-  "versionId": "d65a172f-f666-4978-b4ff-b551798e82d7",
-  "triggerCount": 0,
   "nodes": [
     {
       "parameters": {
@@ -21,8 +18,7 @@
       "position": [
         0,
         0
-      ],
-      "webhookId": "8a1bd32d-c463-4808-83d2-a2fc47f2a3e3"
+      ]
     },
     {
       "parameters": {
@@ -53,13 +49,7 @@
       "position": [
         224,
         240
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -92,13 +82,7 @@
       "position": [
         592,
         240
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -106,17 +90,17 @@
         "toolDescription": "Returns every flight in the flights dataset, one row per flight, with flight_id, airline,\ndeparture, arrival, stops, price_usd and wheelchair_assistance. Takes no input.",
         "documentId": {
           "__rl": true,
-          "value": "1_BgJANl3Zx4BJpitqn1cgK-u0zd9DHYCIvyNtyQigZQ",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "mode": "list",
           "cachedResultName": "flights_dataset",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_BgJANl3Zx4BJpitqn1cgK-u0zd9DHYCIvyNtyQigZQ/edit?usp=drivesdk"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "sheetName": {
           "__rl": true,
-          "value": 1872091497,
-          "mode": "list",
+          "value": "flights_dataset",
+          "mode": "name",
           "cachedResultName": "flights_dataset",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_BgJANl3Zx4BJpitqn1cgK-u0zd9DHYCIvyNtyQigZQ/edit#gid=1872091497"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "options": {}
       },
@@ -127,13 +111,7 @@
       "position": [
         736,
         240
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -172,13 +150,7 @@
       "position": [
         960,
         224
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "znC4oHq0GCwg2X1c",
-          "name": "Nanda_Open_Router"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -211,13 +183,7 @@
       "position": [
         1024,
         592
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -225,17 +191,17 @@
         "toolDescription": "Returns every hotel in the hotels dataset, one row per hotel, with hotel_id, name,\nprice_per_night_usd, wheelchair_accessible_room, step_free_entrance, accessible_bathroom and\ndistance_to_center_km. Takes no input.",
         "documentId": {
           "__rl": true,
-          "value": "1BCiw6g01cimsMDslY6beIXgzael52exOWIKqsv082kM",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "mode": "list",
           "cachedResultName": "hotels_dataset",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BCiw6g01cimsMDslY6beIXgzael52exOWIKqsv082kM/edit?usp=drivesdk"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "sheetName": {
           "__rl": true,
-          "value": 942154700,
-          "mode": "list",
+          "value": "hotels_dataset",
+          "mode": "name",
           "cachedResultName": "hotels_dataset",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BCiw6g01cimsMDslY6beIXgzael52exOWIKqsv082kM/edit#gid=942154700"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "options": {}
       },
@@ -246,13 +212,7 @@
       "position": [
         1168,
         592
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -285,13 +245,7 @@
       "position": [
         1328,
         240
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -459,11 +413,6 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "staticData": null,
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

@@ -1,13 +1,10 @@
 {
-  "id": "dvsXzVm4Q6VGBLvf",
   "name": "LinkedIn_Trending_Content_Poster",
   "active": false,
   "activeVersionId": null,
   "createdAt": "2026-11-01T03:33:55.561Z",
-  "updatedAt": "2026-11-01T03:35:30.870Z",
+  "updatedAt": "2026-11-01T03:35:30.87Z",
   "isArchived": false,
-  "versionId": "3dce99b5-47bd-4434-a116-73d4ce23589f",
-  "triggerCount": 0,
   "nodes": [
     {
       "parameters": {
@@ -42,19 +39,19 @@
               "id": "p1",
               "name": "headline",
               "type": "string",
-              "value": "Passionate Senior Projects Manager & Delivery Leader | Driving Enterprise Fintech, Automation & Agile Operations"
+              "value": "Add your public professional headline."
             },
             {
               "id": "p2",
               "name": "about",
               "type": "string",
-              "value": "With over a 15 of experience in technology delivery and project management, I currently serve as Senior Projects Manager at Intellect Design Arena. My expertise lies in complex project management, software product management, and resource optimization, with a strong focus on delivering global banking solutions. At Intellect, I lead multi-disciplinary teams across APAC, EMEA, and the Americas to ensure the successful execution of projects, driving continuous improvement through Agile methodologies and tools like JIRA.    My professional journey has been rooted in aligning technical teams with strategic business objectives to achieve high-impact results. By facilitating Agile ceremonies and optimizing sprint outcomes, I contribute to building high-performing teams and ensuring top-notch project delivery. I am passionate about enabling organizations to meet regulatory compliance, enhance operational efficiency, and deliver innovative solutions that drive success in the global financial technology landscape."
+              "value": "Add a concise public professional bio approved for use in generated LinkedIn content."
             },
             {
               "id": "p3",
               "name": "topics",
               "type": "string",
-              "value": "Project Management, AI System, RAG , MutliModel, JAVA"
+              "value": "Add the professional topics this workflow may cover."
             },
             {
               "id": "p4",
@@ -132,14 +129,7 @@
       "position": [
         896,
         0
-      ],
-      "credentials": {
-        "braveSearchApi": {
-          "id": null,
-          "name": "Gateway credits",
-          "__aiGatewayManaged": true
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -166,19 +156,12 @@
       "position": [
         1120,
         0
-      ],
-      "credentials": {
-        "anthropicApi": {
-          "id": null,
-          "name": "Gateway credits",
-          "__aiGatewayManaged": true
-        }
-      }
+      ]
     },
     {
       "parameters": {
         "operation": "sendAndWait",
-        "sendTo": "anmonaar@gmail.com",
+        "sendTo": "recipient@example.com",
         "subject": "LinkedIn Post Approval Required",
         "message": "=Please review the LinkedIn post draft below.\n\n----- POST CONTENT -----\n{{ ($('Write LinkedIn Post').last().json.content.find(c => c.type === 'text')?.text || '').replace(/\\n*Photo suggestion[\\s\\S]*$/i, '').trim() }}\n------------------------\n\nApprove to publish on LinkedIn, or Decline to regenerate the content.",
         "approvalOptions": {
@@ -201,14 +184,7 @@
       "position": [
         1584,
         0
-      ],
-      "webhookId": "9bb2475f-aad2-4d73-a7c2-8db4dab69c42",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "hPJovDVKhwarKE6f",
-          "name": "Nanda_Gmail"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -246,7 +222,7 @@
     },
     {
       "parameters": {
-        "person": "U4u0kiJ1Qi",
+        "person": "REPLACE_WITH_LINKEDIN_PERSON_ID",
         "text": "={{ ($('Write LinkedIn Post').last().json.content.find(c => c.type === 'text')?.text || '').replace(/\\n*Photo suggestion[\\s\\S]*$/i, '').trim() }}",
         "additionalFields": {
           "visibility": "PUBLIC"
@@ -259,13 +235,7 @@
       "position": [
         2240,
         16
-      ],
-      "credentials": {
-        "linkedInOAuth2Api": {
-          "id": "zpmhhRG37PWolyAF",
-          "name": "Nanda_LinkedIn"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -509,11 +479,6 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "staticData": null,
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

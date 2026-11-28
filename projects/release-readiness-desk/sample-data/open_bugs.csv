@@ -1,0 +1,2 @@
+release_id,bug_id,title,severity,status,owner
+R-EX-01,BUG-EX-1,Retry warning shown twice,High,Open,Example Owner

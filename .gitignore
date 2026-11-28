@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.local/
+.n8n/
+node_modules/
+credentials.json
+n8n-credentials.json
+*.pem
+*.key
+
+# Original source exports are archived locally, not published
+workflows/*.json

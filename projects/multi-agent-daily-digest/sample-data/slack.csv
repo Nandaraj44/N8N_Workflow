@@ -1,0 +1,6 @@
+"source_id","timestamp","channel","author","item_key","text","permalink","priority"
+"SLACK-801","2026-11-27T08:45:00+05:30","#payments-launch","Ravi Kumar","REL-204","Partial refund retry test failing. I am investigating; update by 14:00. Launch at risk.","https://example.test/slack/801","P1"
+"SLACK-802","2026-11-27T09:02:00+05:30","#api-v2","Dev Patel","API-118","Blocked until Product chooses 120 vs 200 rpm. Need answer before 15:00.","https://example.test/slack/802","P1"
+"SLACK-803","2026-11-27T09:20:00+05:30","#payments-launch","Anika Shah","REL-204","Maya to post go/no-go recommendation by 16:00 after validation update.","https://example.test/slack/803","P1"
+"SLACK-804","2026-11-27T09:41:00+05:30","#product","Maya Rao","MET-055","I will bring the conversion funnel and compare against last week at 15:30.","https://example.test/slack/804","P2"
+"SLACK-805","2026-11-27T10:00:00+05:30","#vendor-onboarding","Sofia Mendes","VND-077","AcmePay questionnaire has one open approval from Maya. Close today to avoid onboarding slip.","https://example.test/slack/805","P2"

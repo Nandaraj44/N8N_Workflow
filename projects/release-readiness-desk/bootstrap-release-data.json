@@ -1,13 +1,10 @@
 {
-  "id": "t7tCKaTy4qVPVQan",
   "name": "Release_Desk - one-time sheet setup",
   "active": false,
   "activeVersionId": null,
   "createdAt": "2026-11-05T03:38:16.066Z",
   "updatedAt": "2026-11-05T03:42:26.213Z",
   "isArchived": false,
-  "versionId": "8f3358ef-bab5-4ed3-8f04-2ec770ace9a1",
-  "triggerCount": 0,
   "nodes": [
     {
       "id": "68fc31eb-221e-4560-83f0-bd09c19b4589",
@@ -49,12 +46,6 @@
             }
           ]
         }
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -72,13 +63,7 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "1iJV8Ca-EN5k7GU7-_A0jHoX0gl6h8Mdx"
-        }
-      },
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "mCKTkAV3SDZQa6af",
-          "name": "Nanda_Drive"
+          "value": "REPLACE_WITH_GOOGLE_DRIVE_FILE_ID"
         }
       }
     },
@@ -124,12 +109,6 @@
           "schema": []
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -147,13 +126,7 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "17WLBRSvzL6UWAVup1PycjEsc2Bfzb20f"
-        }
-      },
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "mCKTkAV3SDZQa6af",
-          "name": "Nanda_Drive"
+          "value": "REPLACE_WITH_GOOGLE_DRIVE_FILE_ID"
         }
       }
     },
@@ -199,12 +172,6 @@
           "schema": []
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -222,13 +189,7 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "1-YVWMk6fndfRKFxBjOscWKKpflzHeJTU"
-        }
-      },
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "mCKTkAV3SDZQa6af",
-          "name": "Nanda_Drive"
+          "value": "REPLACE_WITH_GOOGLE_DRIVE_FILE_ID"
         }
       }
     },
@@ -274,12 +235,6 @@
           "schema": []
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -297,13 +252,7 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "1Hyhi2ZjXPuC8lWTahBXwCNpWFTCCTHtk"
-        }
-      },
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "mCKTkAV3SDZQa6af",
-          "name": "Nanda_Drive"
+          "value": "REPLACE_WITH_GOOGLE_DRIVE_FILE_ID"
         }
       }
     },
@@ -349,12 +298,6 @@
           "schema": []
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     }
   ],
@@ -489,9 +432,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "meta": null,
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

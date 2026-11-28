@@ -1,0 +1,5 @@
+"source","status","error","records_available","handling"
+"email","ok","","4","Process normally"
+"calendar","ok","","4","Process normally"
+"slack","ok","","5","Process normally"
+"jira","failed","Simulated 503 Service Unavailable","0","Skip source and disclose failure; continue with successful feeds"

@@ -25,13 +25,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "1x298eCT6nbPUL_eK4YjpL0xYtaWlVCrdmnnv8b4p4Kk",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "orchestrator_config"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "1421968985",
+          "mode": "name",
+          "value": "orchestrator_config",
           "cachedResultName": "orchestrator_config"
         },
         "options": {}
@@ -45,12 +45,6 @@
         128
       ],
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -71,13 +65,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "15YzCCXuMDmuUCSNiZu54ajTSX-JgjOoTgnA_0z_CYK8",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "source_status_demo"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "1798134734",
+          "mode": "name",
+          "value": "source_status_demo",
           "cachedResultName": "source_status_demo"
         },
         "options": {}
@@ -92,12 +86,6 @@
       ],
       "executeOnce": true,
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -105,13 +93,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "1ZGD2u8--YcIvwPVimroD4gHp6a67Qf_DjD_t0HSdfyg",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "previous_state"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "2000205088",
+          "mode": "name",
+          "value": "previous_state",
           "cachedResultName": "previous_state"
         },
         "options": {}
@@ -126,12 +114,6 @@
       ],
       "executeOnce": true,
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -185,13 +167,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "1NjopSEQImnbk79YAeXyIV_EXKop6flVVkl-aMYxdAM4",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "email"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "312033505",
+          "mode": "name",
+          "value": "email",
           "cachedResultName": "email"
         },
         "options": {}
@@ -205,12 +187,6 @@
         352
       ],
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -296,13 +272,7 @@
       "position": [
         1872,
         352
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "xnjGUahiLia3DpUp",
-          "name": "OpenAI account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -338,13 +308,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "1WcGvE-fvqJqAFfKXSKdFrup1zdGglqS_75MRM2zA7CU",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "calendar"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "891872519",
+          "mode": "name",
+          "value": "calendar",
           "cachedResultName": "calendar"
         },
         "options": {}
@@ -358,12 +328,6 @@
         848
       ],
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -449,13 +413,7 @@
       "position": [
         1872,
         848
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "xnjGUahiLia3DpUp",
-          "name": "OpenAI account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -491,13 +449,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "1LL5wbMj6_Y9SAUdZA25xU41dFTa3Zuat2t2DXWhs9Zg",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "slack"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "549231076",
+          "mode": "name",
+          "value": "slack",
           "cachedResultName": "slack"
         },
         "options": {}
@@ -511,12 +469,6 @@
         1344
       ],
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -602,13 +554,7 @@
       "position": [
         1872,
         1344
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "xnjGUahiLia3DpUp",
-          "name": "OpenAI account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -644,13 +590,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "1aMTCJ_T5ZU_zV3p8DnKYd3Anu6bJ4xQ37CNBL3eD-SM",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "jira"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "1419657453",
+          "mode": "name",
+          "value": "jira",
           "cachedResultName": "jira"
         },
         "options": {}
@@ -664,12 +610,6 @@
         1840
       ],
       "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -755,13 +695,7 @@
       "position": [
         1872,
         1952
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "xnjGUahiLia3DpUp",
-          "name": "OpenAI account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -798,9 +732,9 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0CL1ML8Q84",
-          "mode": "list",
-          "cachedResultName": "all-anmonaar",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id",
+          "cachedResultName": "YOUR_DIGEST_CHANNEL",
           "cachedResultUrl": ""
         },
         "text": "=:warning: *Daily digest skipped - pre-flight checks failed* ({{ $json.run_date }}, session {{ $json.session_id }})\n*Errors:*\n{{ $json.errors.map(e => \"• \" + e).join(\"\\n\") }}\n*Warnings:*\n{{ $json.warnings.length ? $json.warnings.map(w => \"• \" + w).join(\"\\n\") : \"none\" }}",
@@ -815,14 +749,7 @@
       "position": [
         1120,
         2032
-      ],
-      "webhookId": "e3c44d97-8b1a-4978-b0f6-a40289ccca67",
-      "credentials": {
-        "slackOAuth2Api": {
-          "id": "pqPADwJYr2qfhNJp",
-          "name": "Slack account 2"
-        }
-      }
+      ]
     },
     {
       "parameters": {},
@@ -841,9 +768,9 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0CL1ML8Q84",
-          "mode": "list",
-          "cachedResultName": "all-anmonaar"
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id",
+          "cachedResultName": "YOUR_DIGEST_CHANNEL"
         },
         "text": "=:rotating_light: *Workflow failed:* {{ $json.workflow.name }}\n*Failed node:* {{ ($json.execution.error && $json.execution.error.node && $json.execution.error.node.name) || $json.execution.lastNodeExecuted || \"unknown\" }}\n*Error:* {{ ($json.execution.error && $json.execution.error.message) || \"No error message\" }}\n*Execution:* {{ $json.execution.url || $json.execution.id }}",
         "otherOptions": {
@@ -857,14 +784,7 @@
       "position": [
         208,
         688
-      ],
-      "webhookId": "9291991c-563b-4b9c-9edc-fbf906f1ee4d",
-      "credentials": {
-        "slackOAuth2Api": {
-          "id": "pqPADwJYr2qfhNJp",
-          "name": "Slack account 2"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -880,8 +800,7 @@
       "position": [
         -128,
         416
-      ],
-      "webhookId": "753d3f78-171d-4a13-b236-fe4587427431"
+      ]
     },
     {
       "parameters": {
@@ -961,13 +880,7 @@
       "position": [
         1728,
         448
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "xnjGUahiLia3DpUp",
-          "name": "OpenAI account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -988,9 +901,9 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0CL1ML8Q84",
-          "mode": "list",
-          "cachedResultName": "all-anmonaar",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id",
+          "cachedResultName": "YOUR_DIGEST_CHANNEL",
           "cachedResultUrl": ""
         },
         "text": "={{ $json.message }}",
@@ -1006,14 +919,7 @@
       "position": [
         2224,
         128
-      ],
-      "webhookId": "ab97c797-d03e-476e-8852-609434acfa7c",
-      "credentials": {
-        "slackOAuth2Api": {
-          "id": "pqPADwJYr2qfhNJp",
-          "name": "Slack account 2"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -1034,13 +940,13 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "1ZGD2u8--YcIvwPVimroD4gHp6a67Qf_DjD_t0HSdfyg",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "cachedResultName": "previous_state"
         },
         "sheetName": {
           "__rl": true,
-          "mode": "list",
-          "value": "2000205088",
+          "mode": "name",
+          "value": "previous_state",
           "cachedResultName": "previous_state"
         },
         "columns": {
@@ -1123,12 +1029,6 @@
         2448,
         320
       ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "PmtXaliaa2gcqo20",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     }
   ],
@@ -1630,15 +1530,11 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "timezone": "Asia/Kolkata"
-  },
-  "versionId": "16646f33-2c57-4de3-8bd8-91fee9399cf9",
-  "meta": {
-    "instanceId": "6106934a17aac7fa095273e26c121755c5d3339affcb997efefbdfa40422d310"
   },
   "nodeGroups": [
     {
@@ -1701,7 +1597,5 @@
       ],
       "description": "Merges, dedupes and ranks findings into one digest posted to Slack, then saves today's items for new-vs-recurring tracking"
     }
-  ],
-  "id": "yqDn2Z5eFGpkpydq",
-  "tags": []
+  ]
 }

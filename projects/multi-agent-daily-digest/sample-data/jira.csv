@@ -1,0 +1,6 @@
+"issue_key","summary","status","assignee","priority","due_date","updated_at","description","labels","url"
+"REL-204","Validate reconciliation retry for partial refunds","Blocked","Ravi Kumar","Highest","2026-11-27","2026-11-27T08:40:00+05:30","Release validation cannot pass until retry test succeeds","launch;payments","https://example.test/browse/REL-204"
+"API-118","Set API v2 default rate limit","In Progress","Dev Patel","High","2026-11-27","2026-11-27T08:58:00+05:30","Implementation waits on Product choice: 120 or 200 rpm.","api-v2;decision","https://example.test/browse/API-118"
+"MET-055","Investigate checkout conversion decline","Open","Maya Rao","Medium","2026-11-28","2026-11-26T18:10:00+05:30","Checkout conversion down 3.2% week over week","metrics;checkout","https://example.test/browse/MET-055"
+"VND-077","Approve AcmePay security questionnaire","Waiting for Approval","Maya Rao","Medium","2026-11-27","2026-11-27T09:25:00+05:30","Onboarding slips if approval misses today","vendor;security","https://example.test/browse/VND-077"
+"REL-199","Publish launch checklist","In Progress","Maya Rao","Medium","2026-11-28","2026-11-27T07:50:00+05:30","Final edits; no new blocker since yesterday","launch;checklist","https://example.test/browse/REL-199"

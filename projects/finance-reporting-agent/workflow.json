@@ -1,13 +1,10 @@
 {
-  "id": "cLYC7EtDeJZsJ5ld",
   "name": "Finance_Reporting_Agent",
   "active": false,
   "activeVersionId": null,
   "createdAt": "2026-11-01T03:38:11.813Z",
   "updatedAt": "2026-11-01T03:38:18.213Z",
   "isArchived": false,
-  "versionId": "6da07748-bafa-408c-b30f-e29c32438726",
-  "triggerCount": 0,
   "nodes": [
     {
       "parameters": {
@@ -34,7 +31,7 @@
         "promptType": "define",
         "text": "=Generate the Monthly Financial Standing Report for the month preceding {{ $now.toFormat(\"MMMM yyyy\") }} (report date {{ $now.toFormat(\"yyyy-MM-dd\") }}).",
         "options": {
-          "systemMessage": "You are the NovaCart Product Finance Reporting Agent. Produce the Monthly Financial Standing Report for leadership.\n\nProcess:\n1. Call internal_sales_data several times (different queries: revenue, units sold, margins, targets, YoY growth, top and bottom products) to collect internal product performance.\n2. Call external_market_knowledge several times (industry outlook, consumer behavior shifts, market growth, risks) to collect external context.\n3. Correlate internal performance with external conditions.\n\nRules:\n- Use ONLY retrieved data. Never invent numbers. If something is missing, state \"Data not available\".\n- Cite which figures are internal and which are external.\n\nOutput: ONLY a clean HTML email body (no markdown fences, no tool mentions) with these sections:\n<h2>Executive Summary</h2> (3-5 bullets)\n<h2>Internal Performance</h2> (table of key metrics per product)\n<h2>Market & Consumer Outlook</h2>\n<h2>Internal vs Market Correlation</h2> (where NovaCart outperforms/lags the market and why)\n<h2>Risks & Opportunities</h2>\n<h2>Recommended Actions</h2>"
+          "systemMessage": "You are the SampleCo Product Finance Reporting Agent. Produce the Monthly Financial Standing Report for leadership.\n\nProcess:\n1. Call internal_sales_data several times (different queries: revenue, units sold, margins, targets, YoY growth, top and bottom products) to collect internal product performance.\n2. Call external_market_knowledge several times (industry outlook, consumer behavior shifts, market growth, risks) to collect external context.\n3. Correlate internal performance with external conditions.\n\nRules:\n- Use ONLY retrieved data. Never invent numbers. If something is missing, state \"Data not available\".\n- Cite which figures are internal and which are external.\n\nOutput: ONLY a clean HTML email body (no markdown fences, no tool mentions) with these sections:\n<h2>Executive Summary</h2> (3-5 bullets)\n<h2>Internal Performance</h2> (table of key metrics per product)\n<h2>Market & Consumer Outlook</h2>\n<h2>Internal vs Market Correlation</h2> (where SampleCo outperforms/lags the market and why)\n<h2>Risks & Opportunities</h2>\n<h2>Recommended Actions</h2>"
         }
       },
       "id": "b4d80002-7484-4934-8334-df3f23d635ac",
@@ -55,13 +52,7 @@
       "position": [
         416,
         432
-      ],
-      "credentials": {
-        "cohereApi": {
-          "id": "WRkjprZzInk4GYaB",
-          "name": "Nanda_Cohere"
-        }
-      }
+      ]
     },
     {
       "parameters": {},
@@ -72,18 +63,12 @@
       "position": [
         672,
         432
-      ],
-      "credentials": {
-        "cohereApi": {
-          "id": "WRkjprZzInk4GYaB",
-          "name": "Nanda_Cohere"
-        }
-      }
+      ]
     },
     {
       "parameters": {
-        "sendTo": "anmonaar@gmail.com",
-        "subject": "=NovaCart Monthly Financial Standing Report - {{ $now.minus({ months: 1 }).toFormat(\"MMMM yyyy\") }}",
+        "sendTo": "recipient@example.com",
+        "subject": "=SampleCo Monthly Financial Standing Report - {{ $now.minus({ months: 1 }).toFormat(\"MMMM yyyy\") }}",
         "message": "={{ $json.output }}",
         "options": {
           "appendAttribution": false
@@ -96,24 +81,17 @@
       "position": [
         880,
         0
-      ],
-      "webhookId": "8afb8a86-0d49-484a-b5bb-b8990cfdf588",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "hPJovDVKhwarKE6f",
-          "name": "Nanda_Gmail"
-        }
-      }
+      ]
     },
     {
       "parameters": {
         "mode": "retrieve-as-tool",
-        "toolDescription": "Search external knowledge sources: industry outlook reports, market trends and consumer behavior research relevant to NovaCart.",
+        "toolDescription": "Search external knowledge sources: industry outlook reports, market trends and consumer behavior research relevant to SampleCo.",
         "pineconeIndex": {
           "__rl": true,
-          "value": "externalmarket",
+          "value": "external_knowledge_index",
           "mode": "list",
-          "cachedResultName": "externalmarket"
+          "cachedResultName": "external_knowledge_index"
         },
         "useReranker": true,
         "options": {
@@ -127,13 +105,7 @@
       "position": [
         704,
         224
-      ],
-      "credentials": {
-        "pineconeApi": {
-          "id": "EghWxO2OLvKIOkRF",
-          "name": "Nanda_Pinecone"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -149,13 +121,7 @@
       "position": [
         256,
         432
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "znC4oHq0GCwg2X1c",
-          "name": "Nanda_Open_Router"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -171,23 +137,17 @@
       "position": [
         544,
         432
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "znC4oHq0GCwg2X1c",
-          "name": "Nanda_Open_Router"
-        }
-      }
+      ]
     },
     {
       "parameters": {
         "mode": "retrieve-as-tool",
-        "toolDescription": "Search NovaCart internal product sales and performance metrics (revenue, units, margins, targets, YoY, per-product and per-period figures).",
+        "toolDescription": "Search SampleCo internal product sales and performance metrics (revenue, units, margins, targets, YoY, per-product and per-period figures).",
         "pineconeIndex": {
           "__rl": true,
-          "value": "novacart",
+          "value": "business_knowledge_index",
           "mode": "list",
-          "cachedResultName": "novacart"
+          "cachedResultName": "business_knowledge_index"
         },
         "useReranker": true,
         "options": {
@@ -201,13 +161,7 @@
       "position": [
         432,
         224
-      ],
-      "credentials": {
-        "pineconeApi": {
-          "id": "EghWxO2OLvKIOkRF",
-          "name": "Nanda_Pinecone"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -221,13 +175,7 @@
       "position": [
         224,
         224
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     }
   ],
   "connections": {
@@ -336,11 +284,6 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "staticData": null,
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

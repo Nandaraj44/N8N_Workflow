@@ -1,13 +1,10 @@
 {
-  "id": "0QfF5TG1yvsXCRRB",
   "name": "Feature_Prioritization_Pipeline",
   "active": false,
   "activeVersionId": null,
   "createdAt": "2026-11-01T03:37:40.264Z",
   "updatedAt": "2026-11-01T03:37:40.264Z",
   "isArchived": false,
-  "versionId": "3ebc2d25-4885-40c8-869f-1e15358c1ef1",
-  "triggerCount": 0,
   "nodes": [
     {
       "parameters": {
@@ -21,8 +18,7 @@
       "position": [
         0,
         0
-      ],
-      "webhookId": "f211c96d-784b-460d-be29-7ef467094add"
+      ]
     },
     {
       "parameters": {
@@ -55,13 +51,7 @@
       "position": [
         224,
         224
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -94,13 +84,7 @@
       "position": [
         576,
         224
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -133,13 +117,7 @@
       "position": [
         928,
         224
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -172,13 +150,7 @@
       "position": [
         1280,
         224
-      ],
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      ]
     }
   ],
   "connections": {
@@ -276,9 +248,6 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "staticData": null,
-  "meta": null,
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

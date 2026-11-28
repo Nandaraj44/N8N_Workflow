@@ -1,0 +1,3 @@
+release_id,area,tests_run,tests_passed
+R-EX-01,Payments,80,79
+R-EX-01,Checkout,40,39

@@ -1,0 +1,5 @@
+"event_id","start","end","title","organizer","attendees","item_key","description","location","prep","priority"
+"CAL-701","2026-11-27T09:30:00+05:30","2026-11-27T10:00:00+05:30","Payments launch standup","Ravi Kumar","Maya Rao; Ravi Kumar; Anika Shah","REL-204","Review retry edge case and validation owner","Meet","Bring latest release checklist","P1"
+"CAL-702","2026-11-27T11:30:00+05:30","2026-11-27T12:00:00+05:30","Customer escalation review","Priya Nair","Maya Rao; Support Lead","CUST-011","Review two delayed settlement complaints","Meet","Review support ticket summary","P1"
+"CAL-703","2026-11-27T11:30:00+05:30","2026-11-27T12:00:00+05:30","Checkout redesign sync","Lena Wu","Maya Rao; Design; Engineering","DSN-310","Approve updated checkout error states","Meet","Review Figma prototype","P2"
+"CAL-704","2026-11-27T15:30:00+05:30","2026-11-27T16:00:00+05:30","Weekly payments metrics review","Priya Nair","Maya Rao; Analytics; Growth","MET-055","Investigate conversion decline","Meet","Bring activation and payment funnel","P2"

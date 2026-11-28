@@ -1,13 +1,10 @@
 {
-  "id": "o8MHABHGBNEoIJQK",
   "name": "RAG_Query",
   "active": false,
   "activeVersionId": null,
-  "createdAt": "2026-11-01T03:30:06.840Z",
+  "createdAt": "2026-11-01T03:30:06.84Z",
   "updatedAt": "2026-11-01T03:32:14.188Z",
   "isArchived": false,
-  "versionId": "68457e2c-870b-4d23-8108-8dcaeaab37b8",
-  "triggerCount": 0,
   "nodes": [
     {
       "parameters": {
@@ -26,8 +23,7 @@
         0
       ],
       "id": "92779fdd-573e-4435-9883-b3aae3653b8f",
-      "name": "When chat message received",
-      "webhookId": "51532f35-e2ce-4f9f-ad09-3e345b76d706"
+      "name": "When chat message received"
     },
     {
       "parameters": {
@@ -57,13 +53,7 @@
         208
       ],
       "id": "bb1bc6ed-d2a3-4877-b1cd-26b52113a736",
-      "name": "OpenRouter Chat Model",
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
-      }
+      "name": "OpenRouter Chat Model"
     },
     {
       "parameters": {
@@ -71,9 +61,9 @@
         "toolDescription": "Always use this tool FIRST for any business metrics question (targets, margins, revenue, YoY, 2024/2025). Return the most relevant metric chunks.",
         "pineconeIndex": {
           "__rl": true,
-          "value": "novacart",
+          "value": "business_knowledge_index",
           "mode": "list",
-          "cachedResultName": "novacart"
+          "cachedResultName": "business_knowledge_index"
         },
         "useReranker": true,
         "options": {
@@ -87,13 +77,7 @@
         224
       ],
       "id": "ed39e706-1895-4fdd-85d3-fd9688de0b4b",
-      "name": "Pinecone Vector Store",
-      "credentials": {
-        "pineconeApi": {
-          "id": "EghWxO2OLvKIOkRF",
-          "name": "Nanda_Pinecone"
-        }
-      }
+      "name": "Pinecone Vector Store"
     },
     {
       "parameters": {
@@ -109,13 +93,7 @@
         384
       ],
       "id": "74133f1f-5212-4e74-bf24-c70c61dc0a0f",
-      "name": "Embeddings OpenAI",
-      "credentials": {
-        "openAiApi": {
-          "id": "znC4oHq0GCwg2X1c",
-          "name": "Nanda_Open_Router"
-        }
-      }
+      "name": "Embeddings OpenAI"
     },
     {
       "parameters": {},
@@ -126,13 +104,7 @@
         384
       ],
       "id": "81f4c14a-ffca-43b4-bbf1-f50e0936c665",
-      "name": "Reranker Cohere",
-      "credentials": {
-        "cohereApi": {
-          "id": "WRkjprZzInk4GYaB",
-          "name": "Nanda_Cohere"
-        }
-      }
+      "name": "Reranker Cohere"
     },
     {
       "parameters": {},
@@ -219,11 +191,6 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "staticData": null,
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

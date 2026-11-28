@@ -1,0 +1,5 @@
+"rank","item_key","title","action","owner","due","why","source_ids","state"
+"1","REL-204","Release validation blocked by partial refund retry failure","Ravi update by 14:00; Maya go/no-go by 16:00","Ravi Kumar and Maya Rao","2026-11-27 16:00 IST","P1 launch risk; corroborated by email Slack and Jira","EMAIL-501;SLACK-801;SLACK-803;JIRA-REL-204","Recurring"
+"2","API-118","Choose API v2 default rate limit","Maya choose 120 or 200 requests/minute","Maya Rao","2026-11-27 15:00 IST","Decision blocks implementation","EMAIL-502;SLACK-802;JIRA-API-118","Recurring"
+"3","VND-077","Approve AcmePay security questionnaire","Approve today to avoid onboarding slip","Maya Rao","2026-11-27 17:00 IST","Approval due today","EMAIL-504;SLACK-805;JIRA-VND-077","New"
+"4","MET-055","Prepare checkout conversion review","Bring funnel; investigate 3.2% drop","Maya Rao","2026-11-27 15:30 IST","Conversion decline needs review","EMAIL-503;SLACK-804;JIRA-MET-055;CAL-704","New"

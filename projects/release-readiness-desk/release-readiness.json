@@ -1,13 +1,10 @@
 {
-  "id": "lwvwwdWnfzVGWIeJ",
   "name": "Release Readiness Desk",
   "active": false,
   "activeVersionId": null,
-  "createdAt": "2026-11-05T03:47:08.590Z",
+  "createdAt": "2026-11-05T03:47:08.59Z",
   "updatedAt": "2026-11-06T04:59:49.301Z",
   "isArchived": false,
-  "versionId": "1e64eb90-83f8-4bbf-8676-4c5197f4e61d",
-  "triggerCount": 0,
   "nodes": [
     {
       "id": "d0a8e5b8-b795-4a56-873b-4e0ba8b53821",
@@ -24,8 +21,7 @@
         "options": {
           "responseMode": "responseNodes"
         }
-      },
-      "webhookId": "cf7d6497-da62-4584-81a7-bf2624bf7c91"
+      }
     },
     {
       "id": "aa41adc0-3163-455a-9e9b-1c7db6b26639",
@@ -59,12 +55,6 @@
         "options": {
           "temperature": 0
         }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
       }
     },
     {
@@ -79,25 +69,19 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "mode": "list",
           "cachedResultName": "Release_Desk",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "sheetName": {
           "__rl": true,
-          "value": 1694150459,
-          "mode": "list",
+          "value": "releases",
+          "mode": "name",
           "cachedResultName": "releases",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=1694150459"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -357,18 +341,12 @@
         "operation": "download",
         "fileId": {
           "__rl": true,
-          "value": "1agKR2FPMqPd8w6MWps5teJ7Tw8E6Ecos",
+          "value": "REPLACE_WITH_GOOGLE_DRIVE_FILE_ID",
           "mode": "list",
           "cachedResultName": "release_policy.txt",
-          "cachedResultUrl": "https://drive.google.com/file/d/1agKR2FPMqPd8w6MWps5teJ7Tw8E6Ecos/view?usp=drivesdk"
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
         },
         "options": {}
-      },
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "mCKTkAV3SDZQa6af",
-          "name": "Nanda_Drive"
-        }
       }
     },
     {
@@ -418,12 +396,6 @@
         "options": {
           "temperature": 0
         }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
       }
     },
     {
@@ -438,17 +410,17 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "mode": "list",
           "cachedResultName": "Release_Desk",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "sheetName": {
           "__rl": true,
-          "value": 1622753142,
-          "mode": "list",
+          "value": "test_results",
+          "mode": "name",
           "cachedResultName": "test_results",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=1622753142"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "filtersUI": {
           "values": [
@@ -459,12 +431,6 @@
           ]
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -513,12 +479,6 @@
         "options": {
           "temperature": 0
         }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
       }
     },
     {
@@ -533,17 +493,17 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "mode": "list",
           "cachedResultName": "Release_Desk",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "sheetName": {
           "__rl": true,
-          "value": 758263005,
-          "mode": "list",
+          "value": "open_bugs",
+          "mode": "name",
           "cachedResultName": "open_bugs",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=758263005"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "filtersUI": {
           "values": [
@@ -554,12 +514,6 @@
           ]
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -608,12 +562,6 @@
         "options": {
           "temperature": 0
         }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
       }
     },
     {
@@ -628,17 +576,17 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
           "mode": "list",
           "cachedResultName": "Release_Desk",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit?usp=drivesdk"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "sheetName": {
           "__rl": true,
-          "value": 558153479,
-          "mode": "list",
+          "value": "dependencies",
+          "mode": "name",
           "cachedResultName": "dependencies",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uXEAtqJM1KsyvbbTI6p8Ct_5FDj45MBu1UKbZLHtf4M/edit#gid=558153479"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_GOOGLE_SHEET_ID/edit"
         },
         "filtersUI": {
           "values": [
@@ -649,12 +597,6 @@
           ]
         },
         "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "tCP0TA3LxicbzYZ5",
-          "name": "Nanda_Sheets"
-        }
       }
     },
     {
@@ -801,8 +743,7 @@
       "parameters": {
         "message": "=Release not found: \"{{ $json.output.requested }}\" does not exist in the release list. No readiness check was run and nothing was announced.",
         "options": {}
-      },
-      "webhookId": "ff29c15f-1312-4fb6-9de7-78ba64932562"
+      }
     },
     {
       "id": "991a3907-c680-4415-9f3d-ec4c2dcc991a",
@@ -861,12 +802,6 @@
         "options": {
           "temperature": 0
         }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
-        }
       }
     },
     {
@@ -900,12 +835,6 @@
         "model": "openai/gpt-4o-mini",
         "options": {
           "temperature": 0
-        }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
         }
       }
     },
@@ -1014,8 +943,7 @@
             "values": {}
           }
         }
-      },
-      "webhookId": "3418d9b7-845d-4994-af2e-ea21be05db61"
+      }
     },
     {
       "id": "cc91d1ad-5ce4-4139-a3d0-bd2c60864bbf",
@@ -1096,21 +1024,14 @@
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "sendTo": "anmonaar@gmail.com",
+        "sendTo": "recipient@example.com",
         "subject": "={{ $json.subject }}",
         "emailType": "text",
         "message": "={{ $json.announcement }}\n\nApproved at: {{ $json.approved_at }}",
         "options": {
           "appendAttribution": false
         }
-      },
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "hPJovDVKhwarKE6f",
-          "name": "Nanda_Gmail"
-        }
-      },
-      "webhookId": "4236e007-7f5d-450f-b84c-75a76b735cca"
+      }
     },
     {
       "id": "667869d7-79d1-4aa4-ad0e-f9e2e997be78",
@@ -1122,10 +1043,9 @@
         336
       ],
       "parameters": {
-        "message": "=Approved. The announcement was emailed to anmonaar@gmail.com.\n\nSubject: {{ $('Build Simulated Announcement').first().json.subject }}\n\n{{ $('Build Simulated Announcement').first().json.announcement }}",
+        "message": "=Approved. The announcement was emailed to recipient@example.com.\n\nSubject: {{ $('Build Simulated Announcement').first().json.subject }}\n\n{{ $('Build Simulated Announcement').first().json.announcement }}",
         "options": {}
-      },
-      "webhookId": "9155b5b8-5f77-4605-abfd-1722690d2814"
+      }
     },
     {
       "id": "b08f99b1-9056-469c-9874-7496a76339fb",
@@ -1139,8 +1059,7 @@
       "parameters": {
         "message": "=Not approved. Stopped here - nothing was announced or sent for {{ $('Final Memo').first().json.release_name }}.",
         "options": {}
-      },
-      "webhookId": "794bdb24-6878-4f3f-8580-7fb633d10126"
+      }
     },
     {
       "id": "4bb82800-aa1e-423a-a389-79ff3c33379b",
@@ -1172,12 +1091,6 @@
         "model": "openai/gpt-4o-mini",
         "options": {
           "temperature": 0
-        }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "juFVMlVLa6idIgqx",
-          "name": "OpenRouter account"
         }
       }
     }
@@ -1756,11 +1669,6 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "staticData": null,
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
-  "tags": [],
   "shared": [
     {
       "role": "workflow:owner",

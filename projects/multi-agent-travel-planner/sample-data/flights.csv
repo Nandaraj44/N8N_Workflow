@@ -1,0 +1,4 @@
+flight_id,airline,departure,arrival,stops,price_usd,wheelchair_assistance
+F-LIS-101,Example Air,2026-12-14 09:00 SFO,2026-12-15 08:20 LIS,1,720,true
+F-LIS-102,Sample Airways,2026-12-14 16:10 SFO,2026-12-15 13:40 LIS,0,980,true
+F-LIS-103,Demo Airlines,2026-12-14 11:25 SFO,2026-12-15 10:10 LIS,1,650,false
