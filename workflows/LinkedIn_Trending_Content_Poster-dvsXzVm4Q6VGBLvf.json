@@ -1,0 +1,527 @@
+{
+  "id": "dvsXzVm4Q6VGBLvf",
+  "name": "LinkedIn_Trending_Content_Poster",
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-01T03:33:55.561Z",
+  "updatedAt": "2026-11-01T03:35:30.870Z",
+  "isArchived": false,
+  "versionId": "3dce99b5-47bd-4434-a116-73d4ce23589f",
+  "triggerCount": 0,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1,
+                3,
+                5
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "76b8c53b-c8ab-442d-94dc-5a9c434ad5e7",
+      "name": "Weekday Morning Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "headline",
+              "type": "string",
+              "value": "Passionate Senior Projects Manager & Delivery Leader | Driving Enterprise Fintech, Automation & Agile Operations"
+            },
+            {
+              "id": "p2",
+              "name": "about",
+              "type": "string",
+              "value": "With over a 15 of experience in technology delivery and project management, I currently serve as Senior Projects Manager at Intellect Design Arena. My expertise lies in complex project management, software product management, and resource optimization, with a strong focus on delivering global banking solutions. At Intellect, I lead multi-disciplinary teams across APAC, EMEA, and the Americas to ensure the successful execution of projects, driving continuous improvement through Agile methodologies and tools like JIRA.    My professional journey has been rooted in aligning technical teams with strategic business objectives to achieve high-impact results. By facilitating Agile ceremonies and optimizing sprint outcomes, I contribute to building high-performing teams and ensuring top-notch project delivery. I am passionate about enabling organizations to meet regulatory compliance, enhance operational efficiency, and deliver innovative solutions that drive success in the global financial technology landscape."
+            },
+            {
+              "id": "p3",
+              "name": "topics",
+              "type": "string",
+              "value": "Project Management, AI System, RAG , MutliModel, JAVA"
+            },
+            {
+              "id": "p4",
+              "name": "tone",
+              "type": "string",
+              "value": "Professional, insightful, conversational, first person"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bd5bea95-8bc4-4b14-b6f6-2db5b2103a0a",
+      "name": "My Profile",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "w1ATf7rehDZRoYx6",
+          "cachedResultName": "linkedin_post_history"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": []
+        },
+        "limit": 30,
+        "orderBy": true
+      },
+      "id": "cc0294e9-a936-4aa0-96a9-d701a1a98ab2",
+      "name": "Get Post History",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "history",
+        "options": {}
+      },
+      "id": "68b040d4-0dcf-4401-b080-db472d00dc17",
+      "name": "Aggregate History",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "news",
+        "query": "={{ (() => { const t = $(\"My Profile\").item.json.topics.split(\",\").map(x => x.trim()).filter(Boolean); return t[Math.floor(Math.random() * t.length)]; })() }} latest news announcement",
+        "count": 10,
+        "additionalParameters": {
+          "freshness": "pw"
+        }
+      },
+      "id": "c947ef2b-8de3-457a-a5f1-379533a432d4",
+      "name": "Search Trending News",
+      "type": "@brave/n8n-nodes-brave-search.braveSearch",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "credentials": {
+        "braveSearchApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Write one LinkedIn post for this person.\n\nPROFILE\nHeadline: {{ $('My Profile').item.json.headline }}\nAbout: {{ $('My Profile').item.json.about }}\nCore topics: {{ $('My Profile').item.json.topics }}\nTone: {{ $('My Profile').item.json.tone }}\n\nTRENDING NEWS THIS WEEK (JSON)\n{{ JSON.stringify($('Search Trending News').first().json).slice(0, 8000) }}\n\nPREVIOUSLY POSTED (DO NOT REPEAT these topics, stories, hooks, or angles)\n{{ ($('Aggregate History').first().json.history || []).filter(h => h && h.post_text).map(h => '- ' + h.post_text.slice(0, 220).replace(/\\n/g, ' ')).join('\\n') || '(none yet)' }}\n\nPick one trend from the news that is relevant to the profile AND clearly different from every previously posted item above (different story, subject and angle). If every news item overlaps a previous post, choose the least similar and take a distinctly new angle. Add a personal, expert angle tied to their experience. Start with a strong hook, use short paragraphs, end with a question to drive comments, and add 3-5 relevant hashtags. Max 1200 characters. Use Minimal Emojis where relevant , no markdown formatting, no preamble. Output ONLY the post text.\nDo not mention photos or image suggestions; this is a text-only post.\n\n{{ $runIndex > 0 ? 'NOTE: The previous draft was rejected by the reviewer. Write a clearly different version with a new hook and angle.' : '' }}\n\nMake your the content is grounded and never hallucinate. Add a human tone to the creation."
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 1024
+        }
+      },
+      "id": "14f6c299-87b7-4278-adbb-2e1a82983175",
+      "name": "Write LinkedIn Post",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        0
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "anmonaar@gmail.com",
+        "subject": "LinkedIn Post Approval Required",
+        "message": "=Please review the LinkedIn post draft below.\n\n----- POST CONTENT -----\n{{ ($('Write LinkedIn Post').last().json.content.find(c => c.type === 'text')?.text || '').replace(/\\n*Photo suggestion[\\s\\S]*$/i, '').trim() }}\n------------------------\n\nApprove to publish on LinkedIn, or Decline to regenerate the content.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "id": "11c65497-afe0-4dd9-99d8-b2acf31e85de",
+      "name": "Send message and wait for response",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1584,
+        0
+      ],
+      "webhookId": "9bb2475f-aad2-4d73-a7c2-8db4dab69c42",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hPJovDVKhwarKE6f",
+          "name": "Nanda_Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "approved",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "05528161-1f2d-40fa-a859-c2b99274b197",
+      "name": "Is Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "person": "U4u0kiJ1Qi",
+        "text": "={{ ($('Write LinkedIn Post').last().json.content.find(c => c.type === 'text')?.text || '').replace(/\\n*Photo suggestion[\\s\\S]*$/i, '').trim() }}",
+        "additionalFields": {
+          "visibility": "PUBLIC"
+        }
+      },
+      "id": "d9b55a54-12d6-41c3-b9f3-ae47d664a3c4",
+      "name": "Post to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        16
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "zpmhhRG37PWolyAF",
+          "name": "Nanda_LinkedIn"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "w1ATf7rehDZRoYx6",
+          "cachedResultName": "linkedin_post_history"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "topic": "={{ $(\"Search Trending News\").first().json.query || \"\" }}",
+            "post_text": "={{ ($(\"Write LinkedIn Post\").last().json.content.find(c => c.type === \"text\")?.text || \"\").trim() }}",
+            "source_url": "",
+            "posted_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post_text",
+              "displayName": "post_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_url",
+              "displayName": "source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1b006f8-577b-4eb3-b1fe-ebe1e8b936d0",
+      "name": "Save Post History",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2560,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "limit",
+              "leftValue": "={{ $runIndex }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7f834166-df63-4417-8398-8b45fb4690af",
+      "name": "Decline Limit Reached",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "3540e7e5-19bd-4e69-b8ea-ab2a4d5a95e5",
+      "name": "Stop For Today",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2368,
+        144
+      ]
+    }
+  ],
+  "connections": {
+    "Weekday Morning Schedule": {
+      "main": [
+        [
+          {
+            "node": "My Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "My Profile": {
+      "main": [
+        [
+          {
+            "node": "Get Post History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Post History": {
+      "main": [
+        [
+          {
+            "node": "Aggregate History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate History": {
+      "main": [
+        [
+          {
+            "node": "Search Trending News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Trending News": {
+      "main": [
+        [
+          {
+            "node": "Write LinkedIn Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write LinkedIn Post": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "Is Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Approved": {
+      "main": [
+        [
+          {
+            "node": "Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decline Limit Reached",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Save Post History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decline Limit Reached": {
+      "main": [
+        [
+          {
+            "node": "Stop For Today",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write LinkedIn Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "dvsXzVm4Q6VGBLvf",
+      "projectId": "UZpSEltiWgVuVdfp",
+      "createdAt": "2026-11-01T03:33:55.563Z",
+      "updatedAt": "2026-11-01T03:33:55.563Z"
+    }
+  ],
+  "activeVersion": null
+}
