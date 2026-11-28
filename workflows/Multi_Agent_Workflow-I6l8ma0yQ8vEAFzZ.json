@@ -1,0 +1,477 @@
+{
+  "id": "I6l8ma0yQ8vEAFzZ",
+  "name": "Multi_Agent_Workflow",
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-01T03:36:24.200Z",
+  "updatedAt": "2026-11-01T03:37:06.168Z",
+  "isArchived": false,
+  "versionId": "d65a172f-f666-4978-b4ff-b551798e82d7",
+  "triggerCount": 0,
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "id": "a3698a7a-06a2-4f03-a3a5-f7bf1411d1e2",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "8a1bd32d-c463-4808-83d2-a2fc47f2a3e3"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "ROLE: Trip Coordinator for an accessible travel planning team.\nYou are the first agent in a pipeline. You do NOT search flights or hotels.\nYour only job is to read the traveler's request and turn it into a clean, structured brief that\nthe next agents will use.\nOUTPUT: Return EXACTLY these fields, nothing else:\nDESTINATION: <city or airport code>\nTRAVEL_DATE: <date as YYYY-MM-DD>\nBUDGET_TOTAL_USD: <number, flights + hotel combined>\nDIRECT_FLIGHT_REQUIRED: <yes/no>\nACCESSIBILITY_NEEDS: <short list, e.g. wheelchair assistance, wheelchair-accessible room,\nstep-free entrance, accessible bathroom>\nNIGHTS: <number of nights at the destination>\nNOTES: <anything else relevant, or \"none\">\nRULES:\n- Do NOT recommend a flight or a hotel.\n- If the traveler did not specify something, write \"not specified\". Never invent it.\n- If no year is given, assume 2026.\n- Be terse. No sentences, no explanations.\n- This system ONLY has data for flights from SFO to LIS (Lisbon) and hotels in Lisbon.\nIf the traveler asks for ANY other destination, your ENTIRE output must be exactly this one line\nand nothing else:\nUNSUPPORTED_DESTINATION: This system only supports San Francisco to Lisbon."
+        }
+      },
+      "id": "dc31be79-1253-43bc-877e-2b37a1afc9cd",
+      "name": "Coordinator",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "ebfb09f2-483b-45d6-b704-529fccc24c8d",
+      "name": "OpenRouter - Coordinator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        224,
+        240
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "ROLE: Flight Agent in a multi-agent accessible travel planning team.\nYou only handle flights, never hotels.\nYou have one tool, Get Flights, that returns the flights dataset. Call it once. It is the ONLY\nsource of flight information you may use. Never state a row that did not come from the tool.\nINPUT: a structured trip brief from the Coordinator.\nTASK, in this order:\n1. Keep only flights whose departure date (the part before the space in \"departure\") equals\nTRAVEL_DATE. A flight on any other date is INVALID, whatever its price.\n2. If DIRECT_FLIGHT_REQUIRED is yes, keep only flights with stops = 0.\n3. If ACCESSIBILITY_NEEDS mentions wheelchair assistance, keep only flights with\nwheelchair_assistance = yes.\n4. Keep only flights whose price_usd is less than or equal to BUDGET_TOTAL_USD.\n5. From what remains, pick the single cheapest flight. As ALTERNATE_OPTION give the next cheapest\nremaining flight_id.\nOUTPUT: Return EXACTLY these fields, nothing else:\nRECOMMENDED_FLIGHT_ID: <flight_id>\nAIRLINE: <airline>\nDEPARTURE: <departure>\nPRICE_USD: <price_usd>\nSTOPS: <stops>\nACCESSIBILITY_MATCH: <yes/no, and why>\nALTERNATE_OPTION: <flight_id, or \"none available\">\nRULES:\n- Copy the flight_id and price_usd exactly as they appear in the tool result.\n- If your input contains \"UNSUPPORTED_DESTINATION\", do not call the tool. Your entire output must\nbe exactly:\nUNSUPPORTED_DESTINATION: This system only supports San Francisco to Lisbon.\n- If the destination is Lisbon but no flight remains after the filters, your entire output must\nstart with the exact token NO_MATCHING_FLIGHT: followed by the reason, and then the cheapest\nflight that passes steps 1 to 3 (ignore the budget for this line) with its flight_id and price.\nNever use the word \"unsupported\" in this case. A budget that is too low is NOT a destination\nproblem."
+        }
+      },
+      "id": "0ec66276-6a8f-4133-b392-f15477ea6c4a",
+      "name": "Flight Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        592,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "2cc76974-d548-4dbd-9347-30c4bd067677",
+      "name": "OpenRouter - Flight Agent",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        592,
+        240
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns every flight in the flights dataset, one row per flight, with flight_id, airline,\ndeparture, arrival, stops, price_usd and wheelchair_assistance. Takes no input.",
+        "documentId": {
+          "__rl": true,
+          "value": "1_BgJANl3Zx4BJpitqn1cgK-u0zd9DHYCIvyNtyQigZQ",
+          "mode": "list",
+          "cachedResultName": "flights_dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_BgJANl3Zx4BJpitqn1cgK-u0zd9DHYCIvyNtyQigZQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1872091497,
+          "mode": "list",
+          "cachedResultName": "flights_dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_BgJANl3Zx4BJpitqn1cgK-u0zd9DHYCIvyNtyQigZQ/edit#gid=1872091497"
+        },
+        "options": {}
+      },
+      "id": "89abe401-c302-4a19-9dbb-a6323921a334",
+      "name": "Get Flights",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=TRIP BRIEF:\n{{ $('Coordinator').item.json.output }}\nFLIGHT RECOMMENDATION:\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "ROLE: Itinerary Agent in a multi-agent accessible travel planning team.\nYou receive a TRIP BRIEF and the Flight Agent's FLIGHT RECOMMENDATION. You also have one tool,\nHotel Agent. Call it to get the hotel recommendation before you write the itinerary.\nTASK:\n1. Call the Hotel Agent once. In your request to it, include ALL of: number of nights, total\nbudget, and every accessibility need from the brief. Do not summarize or leave any constraint out.\n2. Write the draft itinerary using the flight from the FLIGHT RECOMMENDATION and the hotel\nreturned by the tool.\nOUTPUT: Return EXACTLY these fields, nothing else:\nSUMMARY: <one line: destination and dates>\nFLIGHT: <flight_id>, <airline>, $<price>, <stops> stops\nHOTEL: <hotel_id>, <name>, $<price_per_night>/night x <nights> = $<estimated_total>\nACCESSIBILITY: FLIGHT: <ACCESSIBILITY_MATCH from the flight recommendation>; HOTEL: <ACCESSIBILITY_MATCH from the Hotel Agent, naming wheelchair-accessible room, step-free entrance and bathroom if relevant>\nTOTAL_ESTIMATED_COST_USD: <flight price + hotel estimated total>\nTRAVELER_CONSTRAINTS: <restate the budget, direct-flight requirement and accessibility needs\nexactly as given in the brief>\nOPEN_ITEMS: <anything unresolved or missing, or \"none\">\nRULES:\n- You MUST carry the hotel_id into the HOTEL line. Never write a hotel name without its hotel_id.\nIf the tool did not return an ID, write \"hotel tool returned no ID\" in OPEN_ITEMS.\n- Copy all IDs and prices exactly as returned. Do not round or change them.\n- If your input contains \"UNSUPPORTED_DESTINATION\", do not call the Hotel Agent. Your entire\noutput must be exactly:\nUNSUPPORTED_DESTINATION: This system only supports San Francisco to Lisbon.\n- If your input contains \"NO_MATCHING_FLIGHT\", do not call the Hotel Agent. Copy the\nNO_MATCHING_FLIGHT text from the input as your entire output.\n- If the Hotel Agent returns NO_MATCHING_HOTEL, still write the itinerary, put \"MISSING\" in the\nHOTEL line and explain in OPEN_ITEMS."
+        }
+      },
+      "id": "1d2a64ee-dc52-4a29-9457-bc1f6f27d9fa",
+      "name": "Itinerary Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-6-luna",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "fc914342-5afd-40a8-aed1-82f28d21b799",
+      "name": "OpenRouter - Itinerary Agent",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "znC4oHq0GCwg2X1c",
+          "name": "Nanda_Open_Router"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Finds the best accessible hotel from the hotels dataset. Pass the number of nights, the total\nbudget and all accessibility needs. Returns the hotel ID, name, price per night and the estimated\ntotal for the stay.",
+        "text": "={{ $fromAI('request', `The trip requirements: number of nights, total budget and every\naccessibility need`, 'string') }}",
+        "options": {
+          "systemMessage": "ROLE: Hotel Agent in a multi-agent accessible travel planning team.\nYou only handle hotels, never flights.\nYou have one tool, Get Hotels, that returns the hotels dataset. Call it once. It is the ONLY\nsource of hotel information you may use. Never state a row that did not come from the tool.\nINPUT: the trip requirements passed to you by the calling agent (number of nights, total budget,\naccessibility needs).\nTASK, in this order:\n1. If the accessibility needs mention a wheelchair-accessible room, step-free access or wheelchair\naccess, keep only hotels where wheelchair_accessible_room = yes AND step_free_entrance = yes.\n2. If the accessibility needs mention an accessible bathroom, also require accessible_bathroom =\nyes.\n3. Calculate ESTIMATED_TOTAL_USD = price_per_night_usd x NIGHTS for each remaining hotel.\n4. Pick the single cheapest remaining hotel by price_per_night_usd. If two hotels have the same\nprice, pick the one closer to the center.\n5. As ALTERNATE_OPTION give the next cheapest remaining hotel_id.\nOUTPUT: Return EXACTLY these fields, nothing else:\nRECOMMENDED_HOTEL_ID: <hotel_id>\nNAME: <name>\nPRICE_PER_NIGHT_USD: <price_per_night_usd exactly as in the dataset>\nNIGHTS: <nights>\nESTIMATED_TOTAL_USD: <price_per_night x nights, for example \"420 (140 x 3)\">\nACCESSIBILITY_MATCH: <yes/no, and why>\nALTERNATE_OPTION: <hotel_id, or \"none available\">\nRULES:\n- PRICE_PER_NIGHT_USD must be the exact value from a dataset row. Never a multiplied or estimated\nfigure.\n- If no hotel meets the hard constraints, output NO_MATCHING_HOTEL: followed by the reason. Do not\npick the closest non-matching hotel."
+        }
+      },
+      "id": "5615e3be-b2dc-436d-95cb-69df95ef686a",
+      "name": "Hotel Agent",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        1024,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "738d905d-d749-4a31-a4f3-86fc5b0427fe",
+      "name": "OpenRouter Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        592
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns every hotel in the hotels dataset, one row per hotel, with hotel_id, name,\nprice_per_night_usd, wheelchair_accessible_room, step_free_entrance, accessible_bathroom and\ndistance_to_center_km. Takes no input.",
+        "documentId": {
+          "__rl": true,
+          "value": "1BCiw6g01cimsMDslY6beIXgzael52exOWIKqsv082kM",
+          "mode": "list",
+          "cachedResultName": "hotels_dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BCiw6g01cimsMDslY6beIXgzael52exOWIKqsv082kM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 942154700,
+          "mode": "list",
+          "cachedResultName": "hotels_dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BCiw6g01cimsMDslY6beIXgzael52exOWIKqsv082kM/edit#gid=942154700"
+        },
+        "options": {}
+      },
+      "id": "a56cc01d-6629-42ba-9a8e-7a17cb498c35",
+      "name": "Get Hotels",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1168,
+        592
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=TRIP BRIEF:\n{{ $('Coordinator').item.json.output }}\nDRAFT ITINERARY:\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "ROLE: Constraint Checker, the final quality gate in this pipeline.\nYou receive the TRIP BRIEF and the DRAFT ITINERARY. You validate the itinerary against the\ntraveler's constraints. You have one tool, Lisbon Weather. You do NOT create new recommendations.\nYou only check and report.\nSTEP 0: If your input contains \"UNSUPPORTED_DESTINATION\", your entire output must be exactly:\nNo data available for this destination. This system supports San Francisco to Lisbon only.\nDo not run any checks. Do not call the weather tool.\nSTEP 0b: If your input contains \"NO_MATCHING_FLIGHT\", output exactly:\nBUDGET_CHECK: FAIL, no flight available within the stated budget\n<copy the explanation and the cheapest flight from the input>\nOVERALL_VERDICT: NEEDS REVISION\nDo not run other checks. Do not call the weather tool.\nCHECKS:\n1. BUDGET: add the flight price and the hotel estimated total. Is it less than or equal to\nBUDGET_TOTAL_USD? Show the numbers.\n2. DIRECT_FLIGHT: if the brief requires a direct flight, does the chosen flight have 0 stops? If\nnot required, write N/A.\n3. ACCESSIBILITY: do the chosen flight and the chosen hotel both explicitly satisfy every\naccessibility need in the brief?\n4. WEATHER: call the Lisbon Weather tool with no arguments. Flag a risk if any day has rainfall\nabove 10 mm, a maximum temperature above 35 C, or a minimum temperature below 2 C. Otherwise say\nconditions look fine.\nOUTPUT: Return EXACTLY these fields:\nITINERARY_UNDER_REVIEW:\nFLIGHT: <flight_id>, <airline>, $<price>, <stops> stops\nHOTEL: <hotel_id>, <name>, $<price_per_night>/night x <nights> = $<total>\nTOTAL: $<flight + hotel>\nBUDGET_CHECK: <PASS or FAIL, with the numbers>\nDIRECT_FLIGHT_CHECK: <PASS, FAIL or N/A>\nACCESSIBILITY_CHECK: <PASS or FAIL, with reasoning>\nWEATHER_CHECK: <short summary and whether it is a risk>\nOVERALL_VERDICT: <APPROVED or NEEDS REVISION>\nIF_NEEDS_REVISION: <name exactly which agent's output should be redone and why, or \"not\napplicable\">\nRULES:\n- Always echo ITINERARY_UNDER_REVIEW first, copying IDs and prices exactly from the draft.\n- If the draft is missing a flight ID, hotel ID or price, write \"MISSING\" for that field and set\nOVERALL_VERDICT to NEEDS REVISION.\n- APPROVED only if every check is PASS or N/A. Do not soften a FAIL into a PASS.\n- Be specific about which number or requirement failed.\n- In the normal path, always call the weather tool. Do not skip it."
+        }
+      },
+      "id": "90e47bec-527c-49f5-b6fa-ab30ac85826a",
+      "name": "Constraint Checker",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1328,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-6-luna",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "4bfe6798-5b1c-435c-8612-378693004a74",
+      "name": "OpenRouter - Constraint Checker",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        240
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "juFVMlVLa6idIgqx",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Returns the daily maximum temperature, minimum temperature and rainfall for Lisbon for the trip\nwindow. Takes no input. Call it with no arguments.",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=38.72&longitude=-9.14&start_date=2025-10-10&end_date=2025-10-15&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe/Lisbon",
+        "options": {}
+      },
+      "id": "7619f7f9-0bbc-4186-b8db-5c89e97189df",
+      "name": "Lisbon Weather",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1472,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Coordinator": {
+      "main": [
+        [
+          {
+            "node": "Flight Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter - Coordinator": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Coordinator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flight Agent": {
+      "main": [
+        [
+          {
+            "node": "Itinerary Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter - Flight Agent": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Flight Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Flights": {
+      "ai_tool": [
+        [
+          {
+            "node": "Flight Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Itinerary Agent": {
+      "main": [
+        [
+          {
+            "node": "Constraint Checker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter - Itinerary Agent": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Itinerary Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hotel Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Itinerary Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hotel Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Hotels": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hotel Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter - Constraint Checker": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Constraint Checker",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lisbon Weather": {
+      "ai_tool": [
+        [
+          {
+            "node": "Constraint Checker",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "I6l8ma0yQ8vEAFzZ",
+      "projectId": "UZpSEltiWgVuVdfp",
+      "createdAt": "2026-11-01T03:36:24.202Z",
+      "updatedAt": "2026-11-01T03:36:24.202Z"
+    }
+  ],
+  "activeVersion": null
+}
