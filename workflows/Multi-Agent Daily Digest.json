@@ -1,0 +1,1707 @@
+{
+  "name": "Multi-Agent Daily Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "3d4478d1-2581-4597-8796-0da977dbec0e",
+      "name": "Every Morning 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1x298eCT6nbPUL_eK4YjpL0xYtaWlVCrdmnnv8b4p4Kk",
+          "cachedResultName": "orchestrator_config"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1421968985",
+          "cachedResultName": "orchestrator_config"
+        },
+        "options": {}
+      },
+      "id": "7e747695-64aa-4c5e-bd88-8111d06aef49",
+      "name": "Read Orchestrator Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        368,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Single source of truth: turn key/value rows into one config object + run context\nconst rows = $input.all().map(i => i.json || {}).filter(r => r.key);\nconst config = {};\nfor (const r of rows) config[String(r.key).trim()] = r.value;\nconst now = new Date();\nreturn [{ json: {\n  config,\n  config_loaded: rows.length > 0,\n  run_date: String(config.run_date || now.toISOString().slice(0, 10)),\n  timezone: config.timezone || 'Asia/Kolkata',\n  run_timestamp: now.toISOString(),\n  session_id: 'digest-' + $execution.id,\n} }];"
+      },
+      "id": "df7e6de1-2503-438d-9bf1-251a114b9149",
+      "name": "Orchestrator Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "15YzCCXuMDmuUCSNiZu54ajTSX-JgjOoTgnA_0z_CYK8",
+          "cachedResultName": "source_status_demo"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1798134734",
+          "cachedResultName": "source_status_demo"
+        },
+        "options": {}
+      },
+      "id": "5410a7d8-49ca-42ea-9af0-7a2ea247f9ef",
+      "name": "Read Source Health",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1ZGD2u8--YcIvwPVimroD4gHp6a67Qf_DjD_t0HSdfyg",
+          "cachedResultName": "previous_state"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "2000205088",
+          "cachedResultName": "previous_state"
+        },
+        "options": {}
+      },
+      "id": "a9c07e3f-7fe1-4d5f-b107-e43bef6b6dea",
+      "name": "Read Previous State",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1040,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pre-flight checklist: validate config, check source health, load previous state\nconst ctx = $('Orchestrator Config').first().json;\nconst cfg = ctx.config || {};\nconst statusRows = $('Read Source Health').all().map(i => i.json || {}).filter(r => r.source);\nconst prevRows = $('Read Previous State').all().map(i => i.json || {}).filter(r => r.item_key);\nconst KNOWN = ['email', 'calendar', 'slack', 'jira'];\nconst errors = [];\nconst warnings = [];\n\nif (!ctx.config_loaded) errors.push('Orchestrator config could not be loaded');\nfor (const k of ['user_name', 'user_role', 'enabled_sources', 'max_digest_items']) {\n  if (cfg[k] === undefined || cfg[k] === '') errors.push('Missing config key: ' + k);\n}\nconst max = Number(cfg.max_digest_items);\nif (cfg.max_digest_items !== undefined && (!Number.isFinite(max) || max < 1)) errors.push('max_digest_items must be a positive number');\n\nconst enabled = String(cfg.enabled_sources || '').split(/[;,]/).map(s => s.trim().toLowerCase()).filter(Boolean);\nfor (const s of enabled) if (!KNOWN.includes(s)) warnings.push('Unknown source \"' + s + '\" in enabled_sources - ignored');\nif (statusRows.length === 0) warnings.push('Source health sheet unavailable - assuming sources are healthy');\nif (prevRows.length === 0) warnings.push('No previous state found - every item is treated as new');\n\nconst sources = {};\nfor (const s of KNOWN) {\n  const st = statusRows.find(r => String(r.source).toLowerCase() === s);\n  const isEnabled = enabled.includes(s);\n  const healthy = !st || String(st.status).toLowerCase() === 'ok';\n  let reason = '';\n  if (!isEnabled) reason = 'Disabled in orchestrator config';\n  else if (!healthy) reason = 'Health check failed: ' + (st.error || st.status);\n  if (reason) warnings.push(s + ': ' + reason + ' - skipped');\n  sources[s] = { enabled: isEnabled, healthy, run: isEnabled && healthy, reason };\n}\nconst runnable = KNOWN.filter(s => sources[s].run);\nif (runnable.length === 0) errors.push('No enabled and healthy sources - nothing to digest');\n\nreturn [{ json: {\n  ...ctx,\n  sources,\n  runnable_sources: runnable,\n  preflight_ok: errors.length === 0,\n  errors,\n  warnings,\n  previous_state: prevRows.map(r => ({ item_key: String(r.item_key), first_seen: r.first_seen, last_seen: r.last_seen, status: r.status, previous_priority: r.previous_priority, note: r.note })),\n} }];"
+      },
+      "id": "6fd24e19-f133-4d7d-bb03-9f304fb3a6a0",
+      "name": "Guardrails & State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.preflight_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "91df005e-b18b-4d3f-be9c-a4a379177219",
+      "name": "Pre-flight Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1NjopSEQImnbk79YAeXyIV_EXKop6flVVkl-aMYxdAM4",
+          "cachedResultName": "email"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "312033505",
+          "cachedResultName": "email"
+        },
+        "options": {}
+      },
+      "id": "6a7cfa65-acb9-4042-b425-b0bc5f9f0fe6",
+      "name": "Read Email Feed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        352
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const SRC = 'email';\n\nconst g = $('Guardrails & State').first().json;\nconst s = g.sources[SRC] || { run: false, reason: 'Unknown source' };\nconst items = $input.all().map(i => i.json || {});\nconst errItem = items.find(r => r && r.error);\nconst rows = items\n  .filter(r => r && !r.error && Object.keys(r).length > 0)\n  .map(r => { const c = { ...r }; delete c.row_number; return c; });\nlet reason = '';\nif (!s.run) reason = s.reason;\nelse if (errItem) reason = 'Read failed: ' + (errItem.error.message || errItem.error);\nelse if (rows.length === 0) reason = 'Source returned no records';\nreturn [{ json: {\n  source: SRC,\n  available: reason === '',\n  reason,\n  record_count: rows.length,\n  rows_json: JSON.stringify(rows),\n  user_name: g.config.user_name,\n  user_role: g.config.user_role,\n  user_priorities: g.config.user_priorities,\n  run_date: g.run_date,\n  timezone: g.timezone,\n} }];\n"
+      },
+      "id": "6eecf2b9-5df5-40ba-9dad-2b59ca98caac",
+      "name": "Prepare Email Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.available }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2400be29-fc71-4e06-86b5-00691263b115",
+      "name": "Email Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User: {{ $json.user_name }} ({{ $json.user_role }})\nUser priorities: {{ $json.user_priorities }}\nRun date: {{ $json.run_date }} (timezone {{ $json.timezone }})\nSource: {{ $json.source }} ({{ $json.record_count }} records)\n\nRecords (JSON):\n{{ $json.rows_json }}",
+        "options": {
+          "systemMessage": "You are the Email Agent in a multi-agent daily digest system. You read ONLY the user's email records. Identify asks, decisions requested, escalations and deadlines addressed to the user. Ignore newsletters and pure FYI unless they affect launch readiness or customers.\n\nOUTPUT CONTRACT - return ONLY a valid JSON object, no prose, no markdown fences:\n{\n  \"source\": \"<source name>\",\n  \"status\": \"ok\",\n  \"items\": [\n    {\n      \"item_key\": \"work item key the record refers to (e.g. REL-204), or the record id if none\",\n      \"source_ids\": [\"record ids used, e.g. EMAIL-501\"],\n      \"title\": \"short title (max 12 words)\",\n      \"summary\": \"one sentence: what happened and why it matters\",\n      \"owner\": \"person who must act\",\n      \"due\": \"HH:MM or date if known, else empty string\",\n      \"priority\": \"P1 | P2 | P3\",\n      \"category\": \"decision | blocker | meeting | action | fyi\",\n      \"action_needed\": \"concrete next action for the user, or empty string\"\n    }\n  ],\n  \"warnings\": [\"data quality issues, empty string fields, etc.\"]\n}\nRULES:\n- Use only facts present in the input records. Never invent people, times or ids.\n- Merge records about the same item_key into one item and list every source id.\n- Priority: P1 = blocks launch or decision due today; P2 = needs action today; P3 = FYI.\n- If there are no relevant records, return an empty items array.",
+          "maxIterations": 3
+        }
+      },
+      "id": "815b8a18-82f0-44f6-9a37-7b98b2199478",
+      "name": "Email Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1792,
+        128
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "openai/gpt-6-luna",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "1ed6a827-9cc4-4758-9d7b-e611b70e7b78",
+      "name": "Email Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        352
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xnjGUahiLia3DpUp",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "em-src",
+              "name": "source",
+              "value": "email",
+              "type": "string"
+            },
+            {
+              "id": "em-res",
+              "name": "result",
+              "value": "={{ $json.output !== undefined ? $json.output : JSON.stringify({ source: \"email\", status: $json.error ? \"failed\" : \"unavailable\", items: [], warnings: [$json.reason || ($json.error && ($json.error.message || $json.error)) || \"Source unavailable\"] }) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "309a8d8c-b287-4bf0-84c4-21f596ad71d7",
+      "name": "Email Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2144,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1WcGvE-fvqJqAFfKXSKdFrup1zdGglqS_75MRM2zA7CU",
+          "cachedResultName": "calendar"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "891872519",
+          "cachedResultName": "calendar"
+        },
+        "options": {}
+      },
+      "id": "276a1ca7-b903-41e5-bb88-900e376b9f31",
+      "name": "Read Calendar Feed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        848
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const SRC = 'calendar';\n\nconst g = $('Guardrails & State').first().json;\nconst s = g.sources[SRC] || { run: false, reason: 'Unknown source' };\nconst items = $input.all().map(i => i.json || {});\nconst errItem = items.find(r => r && r.error);\nconst rows = items\n  .filter(r => r && !r.error && Object.keys(r).length > 0)\n  .map(r => { const c = { ...r }; delete c.row_number; return c; });\nlet reason = '';\nif (!s.run) reason = s.reason;\nelse if (errItem) reason = 'Read failed: ' + (errItem.error.message || errItem.error);\nelse if (rows.length === 0) reason = 'Source returned no records';\nreturn [{ json: {\n  source: SRC,\n  available: reason === '',\n  reason,\n  record_count: rows.length,\n  rows_json: JSON.stringify(rows),\n  user_name: g.config.user_name,\n  user_role: g.config.user_role,\n  user_priorities: g.config.user_priorities,\n  run_date: g.run_date,\n  timezone: g.timezone,\n} }];\n"
+      },
+      "id": "94da46df-e00d-4207-b3d9-6e80737c826c",
+      "name": "Prepare Calendar Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.available }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "740e681c-62b5-4d6e-b7b0-097ba7e33d69",
+      "name": "Calendar Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User: {{ $json.user_name }} ({{ $json.user_role }})\nUser priorities: {{ $json.user_priorities }}\nRun date: {{ $json.run_date }} (timezone {{ $json.timezone }})\nSource: {{ $json.source }} ({{ $json.record_count }} records)\n\nRecords (JSON):\n{{ $json.rows_json }}",
+        "options": {
+          "systemMessage": "You are the Calendar Agent in a multi-agent daily digest system. You read ONLY the user's calendar events for the run date. Produce the day's schedule as items (category \"meeting\"), flag conflicts or back-to-back meetings, and note any preparation the user owes before each meeting. Put the start time in \"due\".\n\nOUTPUT CONTRACT - return ONLY a valid JSON object, no prose, no markdown fences:\n{\n  \"source\": \"<source name>\",\n  \"status\": \"ok\",\n  \"items\": [\n    {\n      \"item_key\": \"work item key the record refers to (e.g. REL-204), or the record id if none\",\n      \"source_ids\": [\"record ids used, e.g. EMAIL-501\"],\n      \"title\": \"short title (max 12 words)\",\n      \"summary\": \"one sentence: what happened and why it matters\",\n      \"owner\": \"person who must act\",\n      \"due\": \"HH:MM or date if known, else empty string\",\n      \"priority\": \"P1 | P2 | P3\",\n      \"category\": \"decision | blocker | meeting | action | fyi\",\n      \"action_needed\": \"concrete next action for the user, or empty string\"\n    }\n  ],\n  \"warnings\": [\"data quality issues, empty string fields, etc.\"]\n}\nRULES:\n- Use only facts present in the input records. Never invent people, times or ids.\n- Merge records about the same item_key into one item and list every source id.\n- Priority: P1 = blocks launch or decision due today; P2 = needs action today; P3 = FYI.\n- If there are no relevant records, return an empty items array.",
+          "maxIterations": 3
+        }
+      },
+      "id": "799d275a-6c0a-4f9f-888e-c53ea8919c1e",
+      "name": "Calendar Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1792,
+        624
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "openai/gpt-6-luna",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "31602949-3521-4d1a-986b-cafc1ebd7a69",
+      "name": "Calendar Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        848
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xnjGUahiLia3DpUp",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ca-src",
+              "name": "source",
+              "value": "calendar",
+              "type": "string"
+            },
+            {
+              "id": "ca-res",
+              "name": "result",
+              "value": "={{ $json.output !== undefined ? $json.output : JSON.stringify({ source: \"calendar\", status: $json.error ? \"failed\" : \"unavailable\", items: [], warnings: [$json.reason || ($json.error && ($json.error.message || $json.error)) || \"Source unavailable\"] }) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5f3a5f04-29ad-4caa-89dd-9c27ed497f71",
+      "name": "Calendar Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2144,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1LL5wbMj6_Y9SAUdZA25xU41dFTa3Zuat2t2DXWhs9Zg",
+          "cachedResultName": "slack"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "549231076",
+          "cachedResultName": "slack"
+        },
+        "options": {}
+      },
+      "id": "b89332f5-6e78-4b54-95d1-7877966dadf9",
+      "name": "Read Slack Feed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        1344
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const SRC = 'slack';\n\nconst g = $('Guardrails & State').first().json;\nconst s = g.sources[SRC] || { run: false, reason: 'Unknown source' };\nconst items = $input.all().map(i => i.json || {});\nconst errItem = items.find(r => r && r.error);\nconst rows = items\n  .filter(r => r && !r.error && Object.keys(r).length > 0)\n  .map(r => { const c = { ...r }; delete c.row_number; return c; });\nlet reason = '';\nif (!s.run) reason = s.reason;\nelse if (errItem) reason = 'Read failed: ' + (errItem.error.message || errItem.error);\nelse if (rows.length === 0) reason = 'Source returned no records';\nreturn [{ json: {\n  source: SRC,\n  available: reason === '',\n  reason,\n  record_count: rows.length,\n  rows_json: JSON.stringify(rows),\n  user_name: g.config.user_name,\n  user_role: g.config.user_role,\n  user_priorities: g.config.user_priorities,\n  run_date: g.run_date,\n  timezone: g.timezone,\n} }];\n"
+      },
+      "id": "1b784379-c50f-4513-a2bb-781a6fedebe2",
+      "name": "Prepare Slack Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.available }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6ec1acc4-b95a-44dc-bb10-bb5afd165504",
+      "name": "Slack Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User: {{ $json.user_name }} ({{ $json.user_role }})\nUser priorities: {{ $json.user_priorities }}\nRun date: {{ $json.run_date }} (timezone {{ $json.timezone }})\nSource: {{ $json.source }} ({{ $json.record_count }} records)\n\nRecords (JSON):\n{{ $json.rows_json }}",
+        "options": {
+          "systemMessage": "You are the Slack Agent in a multi-agent daily digest system. You read ONLY Slack messages. Extract commitments, requests that mention the user, blockers and decisions being waited on. Collapse threads about the same item_key into one item.\n\nOUTPUT CONTRACT - return ONLY a valid JSON object, no prose, no markdown fences:\n{\n  \"source\": \"<source name>\",\n  \"status\": \"ok\",\n  \"items\": [\n    {\n      \"item_key\": \"work item key the record refers to (e.g. REL-204), or the record id if none\",\n      \"source_ids\": [\"record ids used, e.g. EMAIL-501\"],\n      \"title\": \"short title (max 12 words)\",\n      \"summary\": \"one sentence: what happened and why it matters\",\n      \"owner\": \"person who must act\",\n      \"due\": \"HH:MM or date if known, else empty string\",\n      \"priority\": \"P1 | P2 | P3\",\n      \"category\": \"decision | blocker | meeting | action | fyi\",\n      \"action_needed\": \"concrete next action for the user, or empty string\"\n    }\n  ],\n  \"warnings\": [\"data quality issues, empty string fields, etc.\"]\n}\nRULES:\n- Use only facts present in the input records. Never invent people, times or ids.\n- Merge records about the same item_key into one item and list every source id.\n- Priority: P1 = blocks launch or decision due today; P2 = needs action today; P3 = FYI.\n- If there are no relevant records, return an empty items array.",
+          "maxIterations": 3
+        }
+      },
+      "id": "7c2932d2-dd61-4e5d-933c-d565d257c49e",
+      "name": "Slack Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1792,
+        1120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "openai/gpt-6-luna",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "32dcd610-babd-499d-812b-38d18a81da90",
+      "name": "Slack Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        1344
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xnjGUahiLia3DpUp",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sl-src",
+              "name": "source",
+              "value": "slack",
+              "type": "string"
+            },
+            {
+              "id": "sl-res",
+              "name": "result",
+              "value": "={{ $json.output !== undefined ? $json.output : JSON.stringify({ source: \"slack\", status: $json.error ? \"failed\" : \"unavailable\", items: [], warnings: [$json.reason || ($json.error && ($json.error.message || $json.error)) || \"Source unavailable\"] }) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0244e6d-668e-458e-b11d-58b27a95a43e",
+      "name": "Slack Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2144,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1aMTCJ_T5ZU_zV3p8DnKYd3Anu6bJ4xQ37CNBL3eD-SM",
+          "cachedResultName": "jira"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1419657453",
+          "cachedResultName": "jira"
+        },
+        "options": {}
+      },
+      "id": "692b4f20-3b9f-4283-b15c-d4c07f714504",
+      "name": "Read Jira Feed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        1840
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const SRC = 'jira';\n\nconst g = $('Guardrails & State').first().json;\nconst s = g.sources[SRC] || { run: false, reason: 'Unknown source' };\nconst items = $input.all().map(i => i.json || {});\nconst errItem = items.find(r => r && r.error);\nconst rows = items\n  .filter(r => r && !r.error && Object.keys(r).length > 0)\n  .map(r => { const c = { ...r }; delete c.row_number; return c; });\nlet reason = '';\nif (!s.run) reason = s.reason;\nelse if (errItem) reason = 'Read failed: ' + (errItem.error.message || errItem.error);\nelse if (rows.length === 0) reason = 'Source returned no records';\nreturn [{ json: {\n  source: SRC,\n  available: reason === '',\n  reason,\n  record_count: rows.length,\n  rows_json: JSON.stringify(rows),\n  user_name: g.config.user_name,\n  user_role: g.config.user_role,\n  user_priorities: g.config.user_priorities,\n  run_date: g.run_date,\n  timezone: g.timezone,\n} }];\n"
+      },
+      "id": "22489b45-3bae-436a-85b8-ddfd0c2322c5",
+      "name": "Prepare Jira Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.available }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f36b8bb3-8dc0-498a-a79b-fe3f3bc49561",
+      "name": "Jira Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User: {{ $json.user_name }} ({{ $json.user_role }})\nUser priorities: {{ $json.user_priorities }}\nRun date: {{ $json.run_date }} (timezone {{ $json.timezone }})\nSource: {{ $json.source }} ({{ $json.record_count }} records)\n\nRecords (JSON):\n{{ $json.rows_json }}",
+        "options": {
+          "systemMessage": "You are the Jira Agent in a multi-agent daily digest system. You read ONLY Jira issues. Surface blockers, issues due today, status changes that affect launch readiness, and decisions the user owns. Use the issue key as item_key.\n\nOUTPUT CONTRACT - return ONLY a valid JSON object, no prose, no markdown fences:\n{\n  \"source\": \"<source name>\",\n  \"status\": \"ok\",\n  \"items\": [\n    {\n      \"item_key\": \"work item key the record refers to (e.g. REL-204), or the record id if none\",\n      \"source_ids\": [\"record ids used, e.g. EMAIL-501\"],\n      \"title\": \"short title (max 12 words)\",\n      \"summary\": \"one sentence: what happened and why it matters\",\n      \"owner\": \"person who must act\",\n      \"due\": \"HH:MM or date if known, else empty string\",\n      \"priority\": \"P1 | P2 | P3\",\n      \"category\": \"decision | blocker | meeting | action | fyi\",\n      \"action_needed\": \"concrete next action for the user, or empty string\"\n    }\n  ],\n  \"warnings\": [\"data quality issues, empty string fields, etc.\"]\n}\nRULES:\n- Use only facts present in the input records. Never invent people, times or ids.\n- Merge records about the same item_key into one item and list every source id.\n- Priority: P1 = blocks launch or decision due today; P2 = needs action today; P3 = FYI.\n- If there are no relevant records, return an empty items array.",
+          "maxIterations": 3
+        }
+      },
+      "id": "cba8a9da-14f1-4e78-b773-82b141c01866",
+      "name": "Jira Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1792,
+        1728
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "openai/gpt-6-luna",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "37486a15-e7a7-419b-951a-cdef0c2386d6",
+      "name": "Jira Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        1952
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xnjGUahiLia3DpUp",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ji-src",
+              "name": "source",
+              "value": "jira",
+              "type": "string"
+            },
+            {
+              "id": "ji-res",
+              "name": "result",
+              "value": "={{ $json.output !== undefined ? $json.output : JSON.stringify({ source: \"jira\", status: $json.error ? \"failed\" : \"unavailable\", items: [], warnings: [$json.reason || ($json.error && ($json.error.message || $json.error)) || \"Source unavailable\"] }) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "29def136-195d-4520-a810-37f766d065df",
+      "name": "Jira Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2144,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CL1ML8Q84",
+          "mode": "list",
+          "cachedResultName": "all-anmonaar",
+          "cachedResultUrl": ""
+        },
+        "text": "=:warning: *Daily digest skipped - pre-flight checks failed* ({{ $json.run_date }}, session {{ $json.session_id }})\n*Errors:*\n{{ $json.errors.map(e => \"• \" + e).join(\"\\n\") }}\n*Warnings:*\n{{ $json.warnings.length ? $json.warnings.map(w => \"• \" + w).join(\"\\n\") : \"none\" }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "id": "5a3349a3-b5a2-4620-af44-9cceac225744",
+      "name": "Send Pre-flight Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1120,
+        2032
+      ],
+      "webhookId": "e3c44d97-8b1a-4978-b0f6-a40289ccca67",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "pqPADwJYr2qfhNJp",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "547a402c-2799-4fc1-96da-634a53142857",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CL1ML8Q84",
+          "mode": "list",
+          "cachedResultName": "all-anmonaar"
+        },
+        "text": "=:rotating_light: *Workflow failed:* {{ $json.workflow.name }}\n*Failed node:* {{ ($json.execution.error && $json.execution.error.node && $json.execution.error.node.name) || $json.execution.lastNodeExecuted || \"unknown\" }}\n*Error:* {{ ($json.execution.error && $json.execution.error.message) || \"No error message\" }}\n*Execution:* {{ $json.execution.url || $json.execution.id }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "1e9649f5-9547-494b-b439-f9eb57698763",
+      "name": "Send Failure Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        208,
+        688
+      ],
+      "webhookId": "9291991c-563b-4b9c-9edc-fbf906f1ee4d",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "pqPADwJYr2qfhNJp",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slack-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b02498a9-3398-4f24-826f-c86b560408b0",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -128,
+        416
+      ],
+      "webhookId": "753d3f78-171d-4a13-b236-fe4587427431"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"challenge\": $json.body.challenge } }}",
+        "options": {}
+      },
+      "id": "fc616cb6-2ce9-4af9-9db8-b3ca4179a698",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        96,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "id": "0d51bf5d-d615-4ca2-aa5c-6cb518abcfd0",
+      "name": "Merge Agent Outputs",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2368,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse each specialist's JSON, tag new vs recurring items, build source health\nconst g = $('Guardrails & State').first().json;\nconst prevMap = {};\nfor (const p of g.previous_state || []) prevMap[p.item_key] = p;\n\nconst results = [];\nfor (const it of $input.all()) {\n  const src = it.json.source;\n  let parsed;\n  try {\n    parsed = JSON.parse(String(it.json.result || '').replace(/^\\s*```(json)?/i, '').replace(/```\\s*$/, '').trim());\n  } catch (e) {\n    parsed = { status: 'failed', items: [], warnings: ['Agent returned invalid JSON'] };\n  }\n  if (!parsed || typeof parsed !== 'object') parsed = { status: 'failed', items: [], warnings: ['Agent returned no data'] };\n  if (!Array.isArray(parsed.items)) parsed.items = [];\n  if (!Array.isArray(parsed.warnings)) parsed.warnings = [];\n  parsed.source = src;\n  parsed.status = parsed.status || 'ok';\n  parsed.items = parsed.items.map(x => {\n    const p = prevMap[String(x.item_key)];\n    return { ...x, state: p ? 'recurring' : 'new', first_seen: p ? p.first_seen : g.run_date, previous_priority: p ? p.previous_priority : '' };\n  });\n  results.push(parsed);\n}\n\nconst health = results.map(r => ({\n  source: r.source,\n  status: r.status === 'ok' && r.items.length === 0 ? 'empty' : r.status,\n  items: r.items.length,\n  note: r.warnings.filter(Boolean).join('; '),\n}));\nconst seenKeys = new Set();\nfor (const r of results) for (const x of r.items) seenKeys.add(String(x.item_key));\nconst carriedOver = (g.previous_state || []).filter(p => p.status === 'open' && !seenKeys.has(p.item_key));\n\nreturn [{ json: {\n  run_date: g.run_date,\n  timezone: g.timezone,\n  session_id: g.session_id,\n  run_timestamp: g.run_timestamp,\n  user_name: g.config.user_name,\n  user_role: g.config.user_role,\n  user_priorities: g.config.user_priorities,\n  max_digest_items: Number(g.config.max_digest_items) || 7,\n  agent_outputs_json: JSON.stringify(results),\n  source_health: health,\n  source_health_json: JSON.stringify(health),\n  unavailable_sources: health.filter(h => h.status !== 'ok').map(h => h.source + ' (' + (h.note || h.status) + ')'),\n  carried_over_json: JSON.stringify(carriedOver),\n  preflight_warnings: g.warnings,\n} }];"
+      },
+      "id": "23229dad-7317-4fe2-aa97-436742f684ce",
+      "name": "Collect Agent Outputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Build today's digest.\nUser: {{ $json.user_name }} ({{ $json.user_role }})\nUser priorities (rank in this order): {{ $json.user_priorities }}\nRun date: {{ $json.run_date }} ({{ $json.timezone }})\nMax top priorities: {{ $json.max_digest_items }}\n\nSpecialist agent outputs (JSON):\n{{ $json.agent_outputs_json }}\n\nSource health (JSON):\n{{ $json.source_health_json }}\n\nOpen items from the previous run that no source mentioned today (JSON):\n{{ $json.carried_over_json }}",
+        "options": {
+          "systemMessage": "You are the Synthesizer Agent - the aggregation layer of a multi-agent daily digest for a product manager.\nYou receive structured outputs from specialist agents (email, calendar, slack, jira) plus source health.\nYour job:\n1. Deduplicate: items sharing an item_key (or clearly the same topic) across sources become ONE entry citing all source_ids.\n2. Resolve conflicts: if sources disagree on time, owner or status, prefer the most recent / most specific record and mention the conflict in \"why\".\n3. Prioritize by urgency using the user's priorities: launch readiness > customer impact > decisions due today; earlier deadlines first.\n4. Mark each priority as \"new\" or \"recurring\" using the item \"state\" field.\n5. Graceful degradation: never fail because a source is missing. Build the digest from the sources that succeeded and clearly list unavailable sources in source_health and in the message.\n6. Use only facts from the inputs. Never invent items, people or times.\n\nReturn ONLY a valid JSON object:\n{\n  \"digest_date\": \"YYYY-MM-DD\",\n  \"headline\": \"one sentence summary of the day\",\n  \"top_priorities\": [ { \"rank\": 1, \"item_key\": \"\", \"title\": \"\", \"why\": \"\", \"action\": \"\", \"owner\": \"\", \"due\": \"\", \"state\": \"new|recurring\", \"source_ids\": [] } ],\n  \"today_schedule\": [ { \"time\": \"HH:MM\", \"title\": \"\", \"prep\": \"\" } ],\n  \"decisions_needed\": [ { \"item_key\": \"\", \"decision\": \"\", \"due\": \"\" } ],\n  \"source_health\": [ { \"source\": \"\", \"status\": \"ok|empty|unavailable|failed\", \"note\": \"\" } ],\n  \"message\": \"the full digest formatted as Slack mrkdwn (use *bold*, bullet points with •, no markdown headings), under 2500 characters\"\n}\nLimit top_priorities to the max given. The message must start with the headline and end with a line listing any unavailable sources.",
+          "maxIterations": 3
+        }
+      },
+      "id": "b51c6b7b-e9be-4406-9fdf-b5bb3497815d",
+      "name": "Synthesizer Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1648,
+        224
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "openai/gpt-6-luna",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "3e556ebc-13e8-441f-af06-f675fac17ccd",
+      "name": "Synthesizer Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1728,
+        448
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xnjGUahiLia3DpUp",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate synthesizer JSON; fall back to a deterministic digest if it is missing or broken\nconst ctx = $('Collect Agent Outputs').first().json;\nconst out = $input.first().json || {};\nconst raw = String(out.output || '');\nlet d = null;\ntry { d = JSON.parse(raw.replace(/^\\s*```(json)?/i, '').replace(/```\\s*$/, '').trim()); } catch (e) { d = null; }\n\nif (!d || typeof d !== 'object') {\n  // Synthesizer failed: list the raw specialist items so the user still gets a digest\n  const results = JSON.parse(ctx.agent_outputs_json);\n  const items = [];\n  for (const r of results) for (const x of r.items) items.push(x);\n  const rank = { P1: 1, P2: 2, P3: 3 };\n  items.sort((a, b) => (rank[a.priority] || 9) - (rank[b.priority] || 9));\n  d = {\n    digest_date: ctx.run_date,\n    headline: 'Synthesizer unavailable - showing raw specialist findings' + (out.error ? ' (' + (out.error.message || out.error) + ')' : ''),\n    top_priorities: items.slice(0, ctx.max_digest_items).map((x, i) => ({ rank: i + 1, item_key: x.item_key, title: x.title, why: x.summary, action: x.action_needed, owner: x.owner, due: x.due, state: x.state, source_ids: x.source_ids || [] })),\n    today_schedule: [],\n    decisions_needed: [],\n    source_health: ctx.source_health,\n    message: '',\n  };\n}\nfor (const k of ['top_priorities', 'today_schedule', 'decisions_needed', 'source_health']) if (!Array.isArray(d[k])) d[k] = [];\n\nlet message = String(d.message || '').trim();\nif (!message) {\n  const lines = ['*Daily Digest - ' + (d.digest_date || ctx.run_date) + '*', d.headline || '', '', '*Top priorities*'];\n  for (const p of d.top_priorities) lines.push('• ' + p.rank + '. *' + (p.item_key || '') + '* ' + (p.title || '') + (p.due ? ' (due ' + p.due + ')' : '') + (p.state === 'recurring' ? ' _recurring_' : ' _new_') + (p.action ? ' - ' + p.action : ''));\n  if (d.today_schedule.length) { lines.push('', '*Today*'); for (const s of d.today_schedule) lines.push('• ' + (s.time || '') + ' ' + (s.title || '')); }\n  if (d.decisions_needed.length) { lines.push('', '*Decisions needed*'); for (const x of d.decisions_needed) lines.push('• ' + (x.decision || x.item_key) + (x.due ? ' (by ' + x.due + ')' : '')); }\n  message = lines.join('\\n');\n}\n// Guarantee: unavailable sources are always disclosed, even if the model forgot\nif (ctx.unavailable_sources.length && !/unavailable/i.test(message)) {\n  message += '\\n\\n:warning: _Unavailable sources: ' + ctx.unavailable_sources.join(', ') + '_';\n}\nmessage += '\\n_Session ' + ctx.session_id + ' · sources ok: ' + ctx.source_health.filter(h => h.status === 'ok').map(h => h.source).join(', ') + '_';\n\nreturn [{ json: { ...d, message, session_id: ctx.session_id, run_timestamp: ctx.run_timestamp } }];"
+      },
+      "id": "b9ed2c70-ee1a-4b1a-a3c0-711db40449c8",
+      "name": "Parse Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CL1ML8Q84",
+          "mode": "list",
+          "cachedResultName": "all-anmonaar",
+          "cachedResultUrl": ""
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "45d1b795-4e78-4e6c-b8f8-aee0d9bd55c4",
+      "name": "Post Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2224,
+        128
+      ],
+      "webhookId": "ab97c797-d03e-476e-8852-609434acfa7c",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "pqPADwJYr2qfhNJp",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One row per item seen today, so the next run can tell new from recurring\nconst ctx = $('Collect Agent Outputs').first().json;\nconst results = JSON.parse(ctx.agent_outputs_json);\nconst rows = {};\nfor (const r of results) {\n  for (const x of r.items) {\n    const key = String(x.item_key || '').trim();\n    if (!key) continue;\n    if (!rows[key]) rows[key] = { item_key: key, first_seen: x.first_seen || ctx.run_date, last_seen: ctx.run_date, status: 'open', previous_priority: x.priority || '', note: x.title || '' };\n    else if ((x.priority || 'P9') < (rows[key].previous_priority || 'P9')) rows[key].previous_priority = x.priority;\n  }\n}\nreturn Object.values(rows).map(json => ({ json }));"
+      },
+      "id": "03c00554-0801-4d4f-8101-eef01adf512c",
+      "name": "Build State Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2224,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1ZGD2u8--YcIvwPVimroD4gHp6a67Qf_DjD_t0HSdfyg",
+          "cachedResultName": "previous_state"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "2000205088",
+          "cachedResultName": "previous_state"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "item_key": "={{ $json.item_key }}",
+            "first_seen": "={{ $json.first_seen }}",
+            "last_seen": "={{ $json.last_seen }}",
+            "status": "={{ $json.status }}",
+            "previous_priority": "={{ $json.previous_priority }}",
+            "note": "={{ $json.note }}"
+          },
+          "matchingColumns": [
+            "item_key"
+          ],
+          "schema": [
+            {
+              "id": "item_key",
+              "displayName": "item_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "first_seen",
+              "displayName": "first_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_seen",
+              "displayName": "last_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "previous_priority",
+              "displayName": "previous_priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "448ec12d-57a3-4902-aec2-2e3ab932cb6f",
+      "name": "Save Run State",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2448,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PmtXaliaa2gcqo20",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Morning 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Read Orchestrator Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orchestrator Config": {
+      "main": [
+        [
+          {
+            "node": "Orchestrator Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orchestrator Config": {
+      "main": [
+        [
+          {
+            "node": "Read Source Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Source Health": {
+      "main": [
+        [
+          {
+            "node": "Read Previous State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Previous State": {
+      "main": [
+        [
+          {
+            "node": "Guardrails & State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardrails & State": {
+      "main": [
+        [
+          {
+            "node": "Pre-flight Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-flight Passed?": {
+      "main": [
+        [
+          {
+            "node": "Read Email Feed",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Calendar Feed",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Slack Feed",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Jira Feed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Pre-flight Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Email Feed": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email Input": {
+      "main": [
+        [
+          {
+            "node": "Email Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Available?": {
+      "main": [
+        [
+          {
+            "node": "Email Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Agent": {
+      "main": [
+        [
+          {
+            "node": "Email Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Result": {
+      "main": [
+        [
+          {
+            "node": "Merge Agent Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Calendar Feed": {
+      "main": [
+        [
+          {
+            "node": "Prepare Calendar Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Calendar Input": {
+      "main": [
+        [
+          {
+            "node": "Calendar Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Available?": {
+      "main": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calendar Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Agent": {
+      "main": [
+        [
+          {
+            "node": "Calendar Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Result": {
+      "main": [
+        [
+          {
+            "node": "Merge Agent Outputs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Read Slack Feed": {
+      "main": [
+        [
+          {
+            "node": "Prepare Slack Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Slack Input": {
+      "main": [
+        [
+          {
+            "node": "Slack Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Available?": {
+      "main": [
+        [
+          {
+            "node": "Slack Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Agent": {
+      "main": [
+        [
+          {
+            "node": "Slack Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Slack Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Result": {
+      "main": [
+        [
+          {
+            "node": "Merge Agent Outputs",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Read Jira Feed": {
+      "main": [
+        [
+          {
+            "node": "Prepare Jira Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Jira Input": {
+      "main": [
+        [
+          {
+            "node": "Jira Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Available?": {
+      "main": [
+        [
+          {
+            "node": "Jira Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Jira Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Agent": {
+      "main": [
+        [
+          {
+            "node": "Jira Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Jira Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Result": {
+      "main": [
+        [
+          {
+            "node": "Merge Agent Outputs",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Send Failure Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Orchestrator Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Agent Outputs": {
+      "main": [
+        [
+          {
+            "node": "Collect Agent Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Agent Outputs": {
+      "main": [
+        [
+          {
+            "node": "Synthesizer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesizer Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesizer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Synthesizer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Digest": {
+      "main": [
+        [
+          {
+            "node": "Post Digest to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build State Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build State Rows": {
+      "main": [
+        [
+          {
+            "node": "Save Run State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata"
+  },
+  "versionId": "16646f33-2c57-4de3-8bd8-91fee9399cf9",
+  "meta": {
+    "instanceId": "6106934a17aac7fa095273e26c121755c5d3339affcb997efefbdfa40422d310"
+  },
+  "nodeGroups": [
+    {
+      "id": "48ee1a29-4f0b-42b9-8341-5922fdc85924",
+      "name": "Load config & pre-flight",
+      "nodeIds": [
+        "7e747695-64aa-4c5e-bd88-8111d06aef49",
+        "df7e6de1-2503-438d-9bf1-251a114b9149",
+        "5410a7d8-49ca-42ea-9af0-7a2ea247f9ef",
+        "a9c07e3f-7fe1-4d5f-b107-e43bef6b6dea",
+        "6fd24e19-f133-4d7d-bb03-9f304fb3a6a0"
+      ],
+      "description": "Reads the single config sheet, source health and yesterday's state; validates settings and decides which sources may run"
+    },
+    {
+      "id": "f4fa37e4-14a3-4b03-bc26-7c8394d0d214",
+      "name": "Run source agents",
+      "nodeIds": [
+        "91df005e-b18b-4d3f-be9c-a4a379177219",
+        "5a3349a3-b5a2-4620-af44-9cceac225744",
+        "6a7cfa65-acb9-4042-b425-b0bc5f9f0fe6",
+        "6eecf2b9-5df5-40ba-9dad-2b59ca98caac",
+        "2400be29-fc71-4e06-86b5-00691263b115",
+        "815b8a18-82f0-44f6-9a37-7b98b2199478",
+        "1ed6a827-9cc4-4758-9d7b-e611b70e7b78",
+        "309a8d8c-b287-4bf0-84c4-21f596ad71d7",
+        "276a1ca7-b903-41e5-bb88-900e376b9f31",
+        "94da46df-e00d-4207-b3d9-6e80737c826c",
+        "740e681c-62b5-4d6e-b7b0-097ba7e33d69",
+        "799d275a-6c0a-4f9f-888e-c53ea8919c1e",
+        "31602949-3521-4d1a-986b-cafc1ebd7a69",
+        "5f3a5f04-29ad-4caa-89dd-9c27ed497f71",
+        "b89332f5-6e78-4b54-95d1-7877966dadf9",
+        "1b784379-c50f-4513-a2bb-781a6fedebe2",
+        "6ec1acc4-b95a-44dc-bb10-bb5afd165504",
+        "7c2932d2-dd61-4e5d-933c-d565d257c49e",
+        "32dcd610-babd-499d-812b-38d18a81da90",
+        "b0244e6d-668e-458e-b11d-58b27a95a43e",
+        "692b4f20-3b9f-4283-b15c-d4c07f714504",
+        "22489b45-3bae-436a-85b8-ddfd0c2322c5",
+        "f36b8bb3-8dc0-498a-a79b-fe3f3bc49561",
+        "cba8a9da-14f1-4e78-b773-82b141c01866",
+        "37486a15-e7a7-419b-951a-cdef0c2386d6",
+        "29def136-195d-4520-a810-37f766d065df",
+        "0d51bf5d-d615-4ca2-aa5c-6cb518abcfd0"
+      ],
+      "description": "Email, calendar, Slack and Jira agents run in parallel; skipped or failed sources pass a status note instead. Alerts if pre-flight fails"
+    },
+    {
+      "id": "5d13fc7c-7700-439c-836e-4f483be1edb4",
+      "name": "Synthesize & deliver digest",
+      "nodeIds": [
+        "23229dad-7317-4fe2-aa97-436742f684ce",
+        "b51c6b7b-e9be-4406-9fdf-b5bb3497815d",
+        "3e556ebc-13e8-441f-af06-f675fac17ccd",
+        "b9ed2c70-ee1a-4b1a-a3c0-711db40449c8",
+        "45d1b795-4e78-4e6c-b8f8-aee0d9bd55c4",
+        "03c00554-0801-4d4f-8101-eef01adf512c",
+        "448ec12d-57a3-4902-aec2-2e3ab932cb6f"
+      ],
+      "description": "Merges, dedupes and ranks findings into one digest posted to Slack, then saves today's items for new-vs-recurring tracking"
+    }
+  ],
+  "id": "yqDn2Z5eFGpkpydq",
+  "tags": []
+}
