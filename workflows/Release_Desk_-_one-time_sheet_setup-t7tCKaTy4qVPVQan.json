@@ -1,0 +1,505 @@
+{
+  "id": "t7tCKaTy4qVPVQan",
+  "name": "Release_Desk - one-time sheet setup",
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-05T03:38:16.066Z",
+  "updatedAt": "2026-11-05T03:42:26.213Z",
+  "isArchived": false,
+  "versionId": "8f3358ef-bab5-4ed3-8f04-2ec770ace9a1",
+  "triggerCount": 0,
+  "nodes": [
+    {
+      "id": "68fc31eb-221e-4560-83f0-bd09c19b4589",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        384
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1b8c84d2-5ff0-4859-8f9f-83ea81903448",
+      "name": "Create Release_Desk Spreadsheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        384
+      ],
+      "parameters": {
+        "resource": "spreadsheet",
+        "operation": "create",
+        "title": "Release_Desk",
+        "sheetsUi": {
+          "sheetValues": [
+            {
+              "title": "releases"
+            },
+            {
+              "title": "test_results"
+            },
+            {
+              "title": "open_bugs"
+            },
+            {
+              "title": "dependencies"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "20257960-7eda-4da9-ae10-f0fba811f9e1",
+      "name": "Download releases.csv",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1iJV8Ca-EN5k7GU7-_A0jHoX0gl6h8Mdx"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "mCKTkAV3SDZQa6af",
+          "name": "Nanda_Drive"
+        }
+      }
+    },
+    {
+      "id": "58e0ebfb-9d20-463a-9306-59f643f4bbb0",
+      "name": "Parse releases",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "37dcbb23-33f5-4dd6-8a17-c1418289e403",
+      "name": "Write releases",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Create Release_Desk Spreadsheet').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "releases"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "ce02296b-aa42-4a4f-8db3-149980d0cd94",
+      "name": "Download test_results.csv",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        288
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "17WLBRSvzL6UWAVup1PycjEsc2Bfzb20f"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "mCKTkAV3SDZQa6af",
+          "name": "Nanda_Drive"
+        }
+      }
+    },
+    {
+      "id": "5d24b3b9-e991-4c6b-9bdf-1b5bccbe3dc5",
+      "name": "Parse test_results",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        288
+      ],
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "b6ac1b6f-8f6e-4f86-9f5d-72e34dbf2790",
+      "name": "Write test_results",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        288
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Create Release_Desk Spreadsheet').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "test_results"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "8ea615bf-3084-4952-9b74-e1b452b363da",
+      "name": "Download open_bugs.csv",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        480
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1-YVWMk6fndfRKFxBjOscWKKpflzHeJTU"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "mCKTkAV3SDZQa6af",
+          "name": "Nanda_Drive"
+        }
+      }
+    },
+    {
+      "id": "dc5256eb-f77f-4efa-906e-e0eacd400770",
+      "name": "Parse open_bugs",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        480
+      ],
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "31ebe6e4-4d4b-4daf-a2d1-b319f6737560",
+      "name": "Write open_bugs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        480
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Create Release_Desk Spreadsheet').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "open_bugs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    },
+    {
+      "id": "1d31fc57-025b-4bb0-98f7-9f994cccfe0f",
+      "name": "Download dependencies.csv",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        672
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Hyhi2ZjXPuC8lWTahBXwCNpWFTCCTHtk"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "mCKTkAV3SDZQa6af",
+          "name": "Nanda_Drive"
+        }
+      }
+    },
+    {
+      "id": "e1b44c5e-c139-47af-9d15-45d7ea10cd37",
+      "name": "Parse dependencies",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        672
+      ],
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "3c01d8d4-b609-45f9-8d93-9e3b34ac5978",
+      "name": "Write dependencies",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        672
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Create Release_Desk Spreadsheet').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "dependencies"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tCP0TA3LxicbzYZ5",
+          "name": "Nanda_Sheets"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create Release_Desk Spreadsheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Release_Desk Spreadsheet": {
+      "main": [
+        [
+          {
+            "node": "Download releases.csv",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Download test_results.csv",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Download open_bugs.csv",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Download dependencies.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download releases.csv": {
+      "main": [
+        [
+          {
+            "node": "Parse releases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse releases": {
+      "main": [
+        [
+          {
+            "node": "Write releases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download test_results.csv": {
+      "main": [
+        [
+          {
+            "node": "Parse test_results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse test_results": {
+      "main": [
+        [
+          {
+            "node": "Write test_results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download open_bugs.csv": {
+      "main": [
+        [
+          {
+            "node": "Parse open_bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse open_bugs": {
+      "main": [
+        [
+          {
+            "node": "Write open_bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download dependencies.csv": {
+      "main": [
+        [
+          {
+            "node": "Parse dependencies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse dependencies": {
+      "main": [
+        [
+          {
+            "node": "Write dependencies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "t7tCKaTy4qVPVQan",
+      "projectId": "UZpSEltiWgVuVdfp",
+      "createdAt": "2026-11-05T03:38:16.067Z",
+      "updatedAt": "2026-11-05T03:38:16.067Z"
+    }
+  ],
+  "activeVersion": null
+}
