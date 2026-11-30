@@ -13,6 +13,7 @@ A collection of independently documented n8n automation projects. Each folder un
 | [Accessible Multi-Agent Travel Planner](projects/multi-agent-travel-planner/README.md) | Coordinate flight, hotel and itinerary recommendations with accessibility checks | Google Sheets, OpenRouter, OpenAI, Open-Meteo |
 | [RAG Knowledge Assistant](projects/rag-knowledge-assistant/README.md) | Ingest Drive documents to vector indexes and answer questions from retrieved context | Google Drive, Pinecone, OpenAI, OpenRouter, Cohere |
 | [Release Readiness Desk](projects/release-readiness-desk/README.md) | Verify release data, apply policy, review a readiness memo and request approval | Google Drive, Google Sheets, OpenRouter, Gmail |
+| [AI Survey Insight Report](projects/ai-survey-insight-report/README.md) | Compute survey statistics, draft and verify cited findings, build a PDF and email the report | Google Drive, OpenAI, Gmail |
 | [n8n Workflow Backup to GitHub](projects/workflow-backup-to-github/README.md) | Scheduled export of workflows to a GitHub repository | n8n API, GitHub |
 
 ## Importing a workflow

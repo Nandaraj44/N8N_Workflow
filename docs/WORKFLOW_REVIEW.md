@@ -6,4 +6,5 @@
 - **LinkedIn poster:** Generated content can be posted publicly after email approval. Fill in only a profile approved for public use and test the approval path before activation.
 - **Release readiness:** Code recomputes test, bug and dependency counts; thresholds are in the workflow's release-type rule nodes. The release announcement requires chat approval before email send.
 - **GitHub backup:** The scheduled utility writes files to a GitHub repository. Configure a limited-scope credential and target repo before enabling.
+- **AI survey report:** The scheduled flow downloads a survey file, computes unweighted statistics, runs analyst/critic checks, builds a PDF and emails it. Configure the Drive file, recipient and schedule; verify the dataset columns and review the report before enabling.
 - All supplied workflow exports are inactive. Sample datasets and documents are synthetic examples.

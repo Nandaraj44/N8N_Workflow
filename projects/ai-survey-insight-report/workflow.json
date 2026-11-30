@@ -1,0 +1,499 @@
+{
+  "name": "AI Survey Insight Report (Excel to PDF)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "id": "75968d20-e491-4743-a532-d90ffa97b9f4",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_DRIVE_FILE_ID",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "id": "262e9f90-a719-441e-aeb1-58c5ec99dc1a",
+      "name": "Download Survey File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ((($binary.data && $binary.data.mimeType) || '') + ' ' + (($binary.data && $binary.data.fileName) || $json.name || '')).toLowerCase() }}",
+              "rightValue": "text/csv|tab-separated|\\.(csv|tsv|txt)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "75d64a58-0d97-42b2-8099-d6e69c899911",
+      "name": "Is CSV or TSV?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compute Survey Statistics: every number the agents may use is computed here, deterministically.\n// Memory-safe: reads the CSV file directly (or Excel rows as a fallback) into compact,\n// dictionary-encoded columns instead of holding one object per respondent.\nconst MISSING = { '': 1, 'na': 1, 'n/a': 1, 'null': 1, 'undefined': 1, 'nan': 1 };\nfunction clean(v) {\n  if (v === null || v === undefined) return null;\n  const s = String(v).trim();\n  return MISSING[s.toLowerCase()] ? null : s;\n}\nfunction toYears(s) {\n  if (s === null) return null;\n  const t = s.toLowerCase();\n  if (t.indexOf('less than') >= 0) return 0;\n  if (t.indexOf('more than') >= 0) return 51;\n  const n = parseFloat(t);\n  return isNaN(n) ? null : n;\n}\nfunction yearBucket(n) {\n  if (n === null) return null;\n  if (n < 2) return '0-1 years';\n  if (n < 5) return '2-4 years';\n  if (n < 10) return '5-9 years';\n  if (n < 20) return '10-19 years';\n  return '20+ years';\n}\nfunction pct(k, n) { return n ? Math.round((k / n) * 1000) / 10 : 0; }\nfunction fmt(n) { return n.toLocaleString('en-US'); }\n\n// ---------- Compact column store ----------\nconst SKIP = { ResponseId: 1 };\nconst store = {};\nconst colNames = [];\nlet N = 0;\nfunction addColumn(name) {\n  if (store[name] || SKIP[name]) return;\n  store[name] = { vals: [null], idx: new Map(), codes: [], split: {} };\n  colNames.push(name);\n}\nfunction put(name, raw) {\n  const s = store[name];\n  if (!s) return;\n  const v = clean(raw);\n  let code = 0;\n  if (v !== null) {\n    code = s.idx.get(v);\n    if (code === undefined) { code = s.vals.length; s.vals.push(v); s.idx.set(v, code); }\n  }\n  s.codes.push(code);\n}\nfunction get(i, c) { const s = store[c]; return s.vals[s.codes[i]]; }\nfunction forRows(fn) { for (let i = 0; i < N; i++) fn(i); }\n\nfunction parseCsv(text, delim, onRow) {\n  let row = [], field = '', inQ = false;\n  const L = text.length;\n  for (let p = 0; p < L; p++) {\n    const ch = text[p];\n    if (inQ) {\n      if (ch === '\"') {\n        if (text[p + 1] === '\"') { field += '\"'; p++; } else inQ = false;\n      } else field += ch;\n    } else if (ch === '\"') inQ = true;\n    else if (ch === delim) { row.push(field); field = ''; }\n    else if (ch === '\\n' || ch === '\\r') {\n      if (ch === '\\r' && text[p + 1] === '\\n') p++;\n      row.push(field); field = '';\n      onRow(row); row = [];\n    } else field += ch;\n  }\n  if (field !== '' || row.length) { row.push(field); onRow(row); }\n}\n\nconst first = $input.first();\nconst bin = first && first.binary && first.binary.data;\nconst mime = bin ? String(bin.mimeType || '').toLowerCase() : '';\nconst fname = bin ? String(bin.fileName || '').toLowerCase() : '';\nconst isDelimited = !!bin && (mime.indexOf('csv') >= 0 || mime.indexOf('tab-separated') >= 0 || /\\.(csv|tsv|txt)$/.test(fname));\n\nif (isDelimited) {\n  const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\n  let text = buf.toString('utf8');\n  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);\n  const delim = (fname.endsWith('.tsv') || mime.indexOf('tab-separated') >= 0) ? '\\t' : ',';\n  let header = null;\n  parseCsv(text, delim, function (cells) {\n    if (!header) {\n      header = cells.map(function (h) { return String(h).trim(); });\n      header.forEach(addColumn);\n      return;\n    }\n    if (cells.length === 1 && cells[0].trim() === '') return;\n    for (let h = 0; h < header.length; h++) put(header[h], cells[h]);\n    N++;\n  });\n  text = null;\n} else {\n  const items = $input.all();\n  for (let j = 0; j < Math.min(items.length, 500); j++) {\n    Object.keys((items[j] && items[j].json) || {}).forEach(addColumn);\n  }\n  for (let j = 0; j < items.length; j++) {\n    const r = (items[j] && items[j].json) || {};\n    colNames.forEach(function (c) { put(c, r[c]); });\n    N++;\n  }\n}\n\nif (N < 50) {\n  throw new Error('Only ' + N + ' rows were read from the survey file. Check the file format and that the first sheet holds the data.');\n}\nlet sourceFile = 'survey file';\ntry { sourceFile = $('Download Survey File').first().json.name || sourceFile; } catch (e) {}\n\n// Derived experience buckets\n['YearsCode', 'WorkExp'].forEach(function (c) {\n  if (store[c]) {\n    const d = c + '_Bucket';\n    addColumn(d);\n    forRows(function (i) { put(d, yearBucket(toYears(get(i, c)))); });\n  }\n});\nconst columns = colNames.slice();\n\n// Detect multi-select (semicolon) columns and high-cardinality columns\nconst meta = {};\ncolumns.forEach(function (c) {\n  const s = store[c];\n  const answeredByCode = new Array(s.vals.length).fill(0);\n  for (let i = 0; i < N; i++) answeredByCode[s.codes[i]]++;\n  let answered = 0, withSemi = 0;\n  for (let code = 1; code < s.vals.length; code++) {\n    answered += answeredByCode[code];\n    if (s.vals[code].indexOf(';') >= 0) withSemi += answeredByCode[code];\n  }\n  meta[c] = { answered: answered, multi: answered > 0 && withSemi / answered > 0.02, distinct: Math.min(s.vals.length - 1, 200) };\n});\nfunction valuesOf(i, c) {\n  const s = store[c];\n  const code = s.codes[i];\n  if (code === 0) return [];\n  let res = s.split[code];\n  if (res) return res;\n  const v = s.vals[code];\n  if (meta[c].multi) res = v.split(';').map(function (x) { return x.trim(); }).filter(function (x) { return x; });\n  else res = [v];\n  s.split[code] = res;\n  return res;\n}\n// Raw numeric experience columns are replaced by their buckets\nconst usable = columns.filter(function (c) {\n  if (meta[c].answered === 0) return false;\n  if (c === 'YearsCode' || c === 'WorkExp') return false;\n  if (!meta[c].multi && meta[c].distinct > 60 && c !== 'Country') return false;\n  return true;\n});\n\n// Outcomes: how developers feel about AI\nconst POS = /(very favorable|^favorable|highly trust|somewhat trust|very well|^good|very good|excellent)/i;\nconst NEG = /(unfavorable|distrust|not |poor|bad|neither|unsure|indifferent)/i;\nconst outcomes = [];\n['AISentiment', 'AITrust', 'AIComplex', 'JobSat'].forEach(function (c) {\n  if (!store[c] || meta[c].answered === 0) return;\n  const labels = store[c].vals.slice(1);\n  const numeric = labels.every(function (l) { return !isNaN(parseFloat(l)) && isFinite(l); });\n  let isPos, def;\n  if (numeric) {\n    isPos = function (v) { return parseFloat(v) >= 7; };\n    def = c + ' score 7-10 (of 0-10)';\n  } else {\n    const posLabels = labels.filter(function (l) { return POS.test(l) && !NEG.test(l); });\n    if (posLabels.length === 0) return;\n    isPos = function (v) { return posLabels.indexOf(v) >= 0; };\n    def = c + ' in [' + posLabels.join(' / ') + ']';\n  }\n  // Pre-compute positivity per dictionary code\n  const posByCode = store[c].vals.map(function (v, code) { return code > 0 && isPos(v); });\n  outcomes.push({ column: c, isPos: isPos, posByCode: posByCode, definition: def });\n});\n\nconst facts = [];\nconst lines = [];\nfunction addFact(f, line) {\n  f.id = f.type + (facts.length + 1);\n  f.small = f.n < 100;\n  facts.push(f);\n  lines.push(f.id + ' | ' + line + ' | ' + f.pct + '% | ' + fmt(f.k) + ' of ' + fmt(f.n) + (f.small ? ' | SMALL GROUP (<100)' : ''));\n}\nconst topCatsCache = {};\nfunction topCats(c, limit) {\n  if (!topCatsCache[c]) {\n    const counts = {};\n    forRows(function (i) { valuesOf(i, c).forEach(function (v) { counts[v] = (counts[v] || 0) + 1; }); });\n    topCatsCache[c] = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).map(function (v) { return { v: v, count: counts[v] }; });\n  }\n  return topCatsCache[c].slice(0, limit);\n}\n\n// D facts: distributions (base = people who answered that column)\nlines.push('## DISTRIBUTIONS (share of people who answered the column; multi-select columns can add to more than 100%)');\nusable.forEach(function (c) {\n  const base = meta[c].answered;\n  topCats(c, 12).forEach(function (t) {\n    addFact({ type: 'D', column: c, category: t.v, k: t.count, n: base, pct: pct(t.count, base) },\n      c + ' = \"' + t.v + '\" (share of ' + c + ' answerers' + (meta[c].multi ? ', multi-select' : '') + ')');\n  });\n});\n\n// X facts: outcome positive share by segment (base = answered both)\noutcomes.forEach(function (o) {\n  const oc = store[o.column].codes;\n  let k = 0, n = 0;\n  forRows(function (i) { if (oc[i] === 0) return; n++; if (o.posByCode[oc[i]]) k++; });\n  lines.push('## OUTCOME ' + o.column + ' positive = ' + o.definition);\n  addFact({ type: 'X', outcome: o.column, segmentColumn: 'ALL', segment: 'All who answered', k: k, n: n, pct: pct(k, n) },\n    o.column + ' positive among ALL who answered ' + o.column);\n  usable.forEach(function (c) {\n    if (c === o.column) return;\n    const agg = {};\n    forRows(function (i) {\n      if (oc[i] === 0) return;\n      const p = o.posByCode[oc[i]];\n      valuesOf(i, c).forEach(function (v) {\n        if (!agg[v]) agg[v] = { k: 0, n: 0 };\n        agg[v].n++; if (p) agg[v].k++;\n      });\n    });\n    Object.keys(agg).filter(function (v) { return agg[v].n >= 30; })\n      .sort(function (a, b) { return agg[b].n - agg[a].n; }).slice(0, 10)\n      .forEach(function (v) {\n        addFact({ type: 'X', outcome: o.column, segmentColumn: c, segment: v, k: agg[v].k, n: agg[v].n, pct: pct(agg[v].k, agg[v].n) },\n          o.column + ' positive among ' + c + ' = \"' + v + '\"');\n      });\n  });\n});\n\n// S facts: robustness - does a gap hold within roles, company sizes and experience levels?\nconst CONTROLS = ['Role', 'OrgSize', 'YearsCode_Bucket'].filter(function (c) { return usable.indexOf(c) >= 0; });\nconst KEYS = {\n  AISentiment: ['YearsCode_Bucket', 'OrgSize', 'AISelect', 'AIUse', 'AITrust', 'ICorPM'],\n  AITrust: ['YearsCode_Bucket', 'AISelect', 'AIUse']\n};\nlines.push('## ROBUSTNESS (outcome positive share for a segment WITHIN one control group)');\noutcomes.forEach(function (o) {\n  const oc = store[o.column].codes;\n  const keys = (KEYS[o.column] || []).filter(function (c) { return usable.indexOf(c) >= 0 && c !== o.column; });\n  keys.forEach(function (kc) {\n    CONTROLS.forEach(function (cc) {\n      if (cc === kc) return;\n      const ctrlCats = topCats(cc, 4).map(function (t) { return t.v; });\n      const keyCats = topCats(kc, 5).map(function (t) { return t.v; });\n      ctrlCats.forEach(function (cv) {\n        keyCats.forEach(function (kv) {\n          let k = 0, n = 0;\n          forRows(function (i) {\n            if (oc[i] === 0) return;\n            if (valuesOf(i, cc).indexOf(cv) < 0 || valuesOf(i, kc).indexOf(kv) < 0) return;\n            n++; if (o.posByCode[oc[i]]) k++;\n          });\n          if (n >= 50) {\n            addFact({ type: 'S', outcome: o.column, segmentColumn: kc, segment: kv, controlColumn: cc, control: cv, k: k, n: n, pct: pct(k, n) },\n              o.column + ' positive among ' + kc + ' = \"' + kv + '\" WITHIN ' + cc + ' = \"' + cv + '\"');\n          }\n        });\n      });\n    });\n  });\n});\n\nconst columnSummary = usable.map(function (c) {\n  return c + ' (answered by ' + fmt(meta[c].answered) + ' of ' + fmt(N) + (meta[c].multi ? ', multi-select' : '') + ')';\n});\nconst header = [\n  'SURVEY FACT SHEET - source file: ' + sourceFile,\n  'Total respondents (rows): ' + fmt(N),\n  'Weighting: the file has no weight column, so every number is UNWEIGHTED and may differ from published (weighted) results.',\n  'Each line: FACT_ID | what it measures | percentage | count of base. Base = only people who answered (blank/NA excluded).',\n  'Columns: ' + columnSummary.join('; '),\n  'Outcome definitions: ' + outcomes.map(function (o) { return o.column + ' positive = ' + o.definition; }).join(' || ')\n].join('\\n');\n\nconst factMap = {};\nfacts.forEach(function (f) { factMap[f.id] = f; });\n\nreturn [{ json: {\n  sourceFile: sourceFile,\n  totalRespondents: N,\n  columns: usable,\n  outcomeDefinitions: outcomes.map(function (o) { return o.column + ': ' + o.definition; }),\n  factCount: facts.length,\n  factSheet: header + '\\n\\n' + lines.join('\\n'),\n  facts: factMap\n} }];\n"
+      },
+      "id": "775a474e-1f42-4859-b315-e1e942ec5448",
+      "name": "Compute Survey Statistics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=CLIENT QUESTIONS\nQ1: What makes developers trust and like AI tools at work? Compare how companies and work settings handle AI with how developers feel about it.\nQ2: Which kind of AI tool should we build next? Compare the AI tools and uses developers have with how well they rate AI.\nQ3: Which developers should we win over first? Compare years of experience with how developers feel about AI.\n\n{{ $json.factSheet }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior survey analyst at a research firm. Your client sells AI coding tools: developers use these tools more than ever, but fewer of them like them. You answer the client's questions ONLY from the SURVEY FACT SHEET you are given.\n\nNON-NEGOTIABLE RULES (zero hallucination):\n1. Every number you write must be copied exactly from a fact line, and you must cite that line's FACT_ID in factIds. Never compute, estimate, round differently, or recall numbers from memory or from published reports. The only derived number allowed is a percentage-point gap between two cited facts.\n2. State the base for every number: it is a share of the people who answered that question (never \"of all developers\" / \"of everyone surveyed\").\n3. Give the size (n) of every group you compare, taken from the cited facts. Do not use any fact flagged SMALL GROUP (<100).\n4. A comparison needs both groups cited (at least two fact IDs).\n5. Say only what the data shows. Gaps are associations, never causes: do not use \"because\", \"causes\", \"leads to\", \"drives\", \"due to\", \"results in\".\n6. If the fact sheet cannot answer something, say so plainly. Do not invent columns, categories or values. Column and category names must match the fact sheet exactly.\n7. A finding is ONE plain sentence a client can act on, backed by a number.\n\nTASK, for each question Q1, Q2, Q3:\n- Draft 6 candidate findings (ids like Q1-F1 ... Q1-F6) that help answer it; avoid thin or obvious ones. Each with: sentence, column used, factIds, number, base (what it is a share of), groupSizes.\n- Probe the most surprising finding using ROBUSTNESS facts (S...): does it hold across roles, company sizes and years of experience, or does it shrink or flip? Name one alternative explanation and test it with facts. Add one follow-up about anything odd.\n- Draft a slide title: one sentence that answers the question and says what the client should believe or do. A reasonable person must be able to disagree with it.\n- Pick 2-3 key finding ids, one recommendation, and 3-8 chartFactIds for one bar chart (same outcome, comparable groups).\nAlso write: a footnote on who the survey covers (use only the respondent count and columns in the fact sheet, and note the numbers are unweighted), two limitations (what this survey cannot show), and the three toughest questions the client's head of product would ask.",
+          "maxIterations": 5,
+          "enableStreaming": false
+        }
+      },
+      "id": "1677ddc3-abad-470b-b232-55fccefc1005",
+      "name": "Analyst Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        800,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "openai/gpt-6-luna",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "timeout": 600000,
+          "maxRetries": 2
+        }
+      },
+      "id": "348ecd33-8554-4358-a36e-1f6e559f8a0a",
+      "name": "Analyst Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"questions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"questionId\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"Q1\",\n              \"Q2\",\n              \"Q3\"\n            ]\n          },\n          \"candidateFindings\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"id\": {\n                  \"type\": \"string\"\n                },\n                \"sentence\": {\n                  \"type\": \"string\"\n                },\n                \"column\": {\n                  \"type\": \"string\"\n                },\n                \"factIds\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  }\n                },\n                \"number\": {\n                  \"type\": \"string\"\n                },\n                \"base\": {\n                  \"type\": \"string\"\n                },\n                \"groupSizes\": {\n                  \"type\": \"string\"\n                }\n              },\n              \"required\": [\n                \"id\",\n                \"sentence\",\n                \"column\",\n                \"factIds\",\n                \"number\",\n                \"base\",\n                \"groupSizes\"\n              ]\n            }\n          },\n          \"probe\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"findingId\": {\n                \"type\": \"string\"\n              },\n              \"holdsAcross\": {\n                \"type\": \"string\"\n              },\n              \"alternativeExplanation\": {\n                \"type\": \"string\"\n              },\n              \"explanationTest\": {\n                \"type\": \"string\"\n              },\n              \"followUp\": {\n                \"type\": \"string\"\n              },\n              \"factIds\": {\n                \"type\": \"array\",\n                \"items\": {\n                  \"type\": \"string\"\n                }\n              }\n            },\n            \"required\": [\n              \"findingId\",\n              \"holdsAcross\",\n              \"alternativeExplanation\",\n              \"explanationTest\",\n              \"followUp\",\n              \"factIds\"\n            ]\n          },\n          \"draftTitle\": {\n            \"type\": \"string\"\n          },\n          \"draftRecommendation\": {\n            \"type\": \"string\"\n          },\n          \"draftKeyFindingIds\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          },\n          \"chartFactIds\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          },\n          \"chartTitle\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"questionId\",\n          \"candidateFindings\",\n          \"probe\",\n          \"draftTitle\",\n          \"draftRecommendation\",\n          \"draftKeyFindingIds\",\n          \"chartFactIds\",\n          \"chartTitle\"\n        ]\n      }\n    },\n    \"footnote\": {\n      \"type\": \"string\"\n    },\n    \"limitations\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"skepticalQuestions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"required\": [\n    \"questions\",\n    \"footnote\",\n    \"limitations\",\n    \"skepticalQuestions\"\n  ]\n}"
+      },
+      "id": "73b7370c-099a-4113-bfbf-414cb53736f0",
+      "name": "Analyst Findings Format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        944,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shared deterministic checks (inlined into the validator and the final gate).\nfunction runChecks(texts, factIds, facts, totalRespondents) {\n  const problems = [];\n  const ids = (factIds || []).map(function (x) { return String(x).trim(); });\n  const cited = ids.map(function (id) { return facts[id]; }).filter(function (f) { return f; });\n  const missing = ids.filter(function (id) { return !facts[id]; });\n  if (ids.length === 0) problems.push('No fact IDs cited');\n  if (missing.length) problems.push('Unknown fact IDs: ' + missing.join(', '));\n  const text = texts.filter(function (t) { return t; }).join(' ');\n  const pcts = cited.map(function (f) { return f.pct; });\n  const diffs = [];\n  for (let i = 0; i < pcts.length; i++) for (let j = 0; j < pcts.length; j++) if (i !== j) diffs.push(Math.abs(pcts[i] - pcts[j]));\n  const pctRe = /(\\d+(?:\\.\\d+)?)\\s?(%|percent\\b|percentage points|points\\b|pp\\b)/gi;\n  let m;\n  while ((m = pctRe.exec(text)) !== null) {\n    const val = parseFloat(m[1]);\n    const unit = m[2].toLowerCase();\n    const isGap = unit.indexOf('point') >= 0 || unit === 'pp';\n    const okPct = pcts.some(function (p) { return Math.abs(p - val) <= 0.15 || Math.abs(Math.round(p) - val) < 0.01; });\n    const okGap = diffs.some(function (d) { return Math.abs(d - val) <= 0.25 || Math.abs(Math.round(d) - val) < 0.01; });\n    if (isGap ? !(okGap || okPct) : !(okPct || okGap)) problems.push('Number ' + m[0] + ' does not match any cited fact');\n  }\n  const cntRe = /\\b\\d{1,3}(?:,\\d{3})+\\b|\\b\\d{3,6}\\b/g;\n  const allowed = [totalRespondents];\n  cited.forEach(function (f) { allowed.push(f.k, f.n); });\n  while ((m = cntRe.exec(text)) !== null) {\n    const val = parseInt(m[0].replace(/,/g, ''), 10);\n    if (val >= 1900 && val <= 2100) continue;\n    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 2);\n    if (after.indexOf('%') >= 0 || after.indexOf('.') === 0) continue;\n    if (allowed.indexOf(val) < 0) problems.push('Count ' + m[0] + ' does not match any cited fact');\n  }\n  if (/\\b(more|less|fewer|higher|lower|than|gap|versus|vs\\.?|compared|twice|double|half)\\b/i.test(text) && cited.length < 2) {\n    problems.push('Comparison claim cites fewer than two groups');\n  }\n  const small = cited.filter(function (f) { return f.n < 100; });\n  if (small.length) problems.push('Group too small to trust (n<100): ' + small.map(function (f) { return f.id + ' n=' + f.n; }).join(', '));\n  if (/\\b(because|causes?|caused|leads? to|due to|results? in|drives?|driven by)\\b/i.test(text)) {\n    problems.push('Causal language: the data only shows association');\n  }\n  const uniq = problems.filter(function (p, i) { return problems.indexOf(p) === i; });\n  return { pass: uniq.length === 0, problems: uniq, cited: cited };\n}\n\n// Validate Draft Citations: deterministic fact check of every analyst finding before the critic sees it.\nconst stats = $('Compute Survey Statistics').first().json;\nconst facts = stats.facts;\nconst draft = $input.first().json.output || {};\nconst report = [];\n(draft.questions || []).forEach(function (q) {\n  (q.candidateFindings || []).forEach(function (f) {\n    const r = runChecks([f.sentence, f.number, f.base], f.factIds, facts, stats.totalRespondents);\n    report.push({ questionId: q.questionId, findingId: f.id, autoPass: r.pass, problems: r.problems });\n  });\n});\nconst reportText = report.map(function (r) {\n  return r.findingId + ': ' + (r.autoPass ? 'AUTO-CHECK PASS' : 'AUTO-CHECK FAIL - ' + r.problems.join('; '));\n}).join('\\n');\nreturn [{ json: { draft: draft, autoReport: report, autoReportText: reportText } }];\n"
+      },
+      "id": "fc5f1b02-7da6-4670-a9cf-b01fcb062c51",
+      "name": "Validate Draft Citations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Compute Survey Statistics').item.json.factSheet }}\n\n=== ANALYST DRAFT (JSON) ===\n{{ JSON.stringify($json.draft) }}\n\n=== AUTOMATIC CHECK REPORT ===\n{{ $json.autoReportText }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an independent, skeptical fact-check editor (the critic). You did not write the draft and you gain nothing by approving it. Your job is to stop any claim that the data does not support from reaching the client.\n\nFor EVERY candidate finding apply the three checks against the SURVEY FACT SHEET:\n- NUMBER: every number in the sentence equals a cited fact exactly (or is the point gap between two cited facts). The cited facts really measure what the sentence says (right column, right category, right outcome).\n- BASE: the sentence states the share correctly as a share of people who answered, not of everyone surveyed.\n- CLAIM: it says only what the data shows, about groups big enough to trust (n >= 100, never a SMALL GROUP fact); comparisons cite both groups; no causal wording; no overgeneralization.\nThe AUTOMATIC CHECK REPORT is a deterministic code check; treat any AUTO-CHECK FAIL as a real defect that must be fixed or cut.\nVerdict: \"keep\" (passes all), \"fix\" (rewrite finalSentence so it passes, using only fact-sheet facts, and update factIds/number/base/groupSizes), or \"cut\". For \"cut\", copy the original sentence into finalSentence. When unsure, cut. Never add new facts that are not in the fact sheet.\nThen: judge the probe (does the surprising finding hold across roles, company sizes, experience?), and finalize the slide: finalTitle (one sentence answering the question and saying what to believe or do; a reasonable person could disagree; titleCheck explains how), 2-3 finalKeyFindingIds chosen ONLY from findings you kept or fixed, one finalRecommendation that follows from those findings, and 3-8 chartFactIds that show the finding behind the title. Do not put any number in the title or recommendation unless it appears in a cited key finding.\nFinally return the footnote (who the survey covers, unweighted), two limitations, and the three toughest head-of-product questions, corrected if needed.",
+          "maxIterations": 5,
+          "enableStreaming": false
+        }
+      },
+      "id": "a9c0a124-2ee0-4d7c-8171-5b1ed80837f0",
+      "name": "Critic Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1328,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "openai/gpt-6-luna",
+          "cachedResultName": "openai/gpt-6-luna"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "timeout": 600000,
+          "maxRetries": 2
+        }
+      },
+      "id": "88ca6c56-9b1a-4a21-8279-0dc99683324c",
+      "name": "Critic Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"questions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"questionId\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"Q1\",\n              \"Q2\",\n              \"Q3\"\n            ]\n          },\n          \"reviews\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"findingId\": {\n                  \"type\": \"string\"\n                },\n                \"verdict\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"keep\",\n                    \"fix\",\n                    \"cut\"\n                  ]\n                },\n                \"checkNumber\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"pass\",\n                    \"fail\"\n                  ]\n                },\n                \"checkBase\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"pass\",\n                    \"fail\"\n                  ]\n                },\n                \"checkClaim\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"pass\",\n                    \"fail\"\n                  ]\n                },\n                \"reason\": {\n                  \"type\": \"string\"\n                },\n                \"finalSentence\": {\n                  \"type\": \"string\"\n                },\n                \"factIds\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  }\n                },\n                \"number\": {\n                  \"type\": \"string\"\n                },\n                \"base\": {\n                  \"type\": \"string\"\n                },\n                \"groupSizes\": {\n                  \"type\": \"string\"\n                }\n              },\n              \"required\": [\n                \"findingId\",\n                \"verdict\",\n                \"checkNumber\",\n                \"checkBase\",\n                \"checkClaim\",\n                \"reason\",\n                \"finalSentence\",\n                \"factIds\",\n                \"number\",\n                \"base\",\n                \"groupSizes\"\n              ]\n            }\n          },\n          \"probeVerdict\": {\n            \"type\": \"string\"\n          },\n          \"finalTitle\": {\n            \"type\": \"string\"\n          },\n          \"titleCheck\": {\n            \"type\": \"string\"\n          },\n          \"finalKeyFindingIds\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          },\n          \"finalRecommendation\": {\n            \"type\": \"string\"\n          },\n          \"chartFactIds\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          },\n          \"chartTitle\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"questionId\",\n          \"reviews\",\n          \"probeVerdict\",\n          \"finalTitle\",\n          \"titleCheck\",\n          \"finalKeyFindingIds\",\n          \"finalRecommendation\",\n          \"chartFactIds\",\n          \"chartTitle\"\n        ]\n      }\n    },\n    \"footnote\": {\n      \"type\": \"string\"\n    },\n    \"limitations\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"skepticalQuestions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"required\": [\n    \"questions\",\n    \"footnote\",\n    \"limitations\",\n    \"skepticalQuestions\"\n  ]\n}"
+      },
+      "id": "1a822d00-a325-4065-a1ff-1847b8dfc634",
+      "name": "Critic Verdict Format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1472,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shared deterministic checks (inlined into the validator and the final gate).\nfunction runChecks(texts, factIds, facts, totalRespondents) {\n  const problems = [];\n  const ids = (factIds || []).map(function (x) { return String(x).trim(); });\n  const cited = ids.map(function (id) { return facts[id]; }).filter(function (f) { return f; });\n  const missing = ids.filter(function (id) { return !facts[id]; });\n  if (ids.length === 0) problems.push('No fact IDs cited');\n  if (missing.length) problems.push('Unknown fact IDs: ' + missing.join(', '));\n  const text = texts.filter(function (t) { return t; }).join(' ');\n  const pcts = cited.map(function (f) { return f.pct; });\n  const diffs = [];\n  for (let i = 0; i < pcts.length; i++) for (let j = 0; j < pcts.length; j++) if (i !== j) diffs.push(Math.abs(pcts[i] - pcts[j]));\n  const pctRe = /(\\d+(?:\\.\\d+)?)\\s?(%|percent\\b|percentage points|points\\b|pp\\b)/gi;\n  let m;\n  while ((m = pctRe.exec(text)) !== null) {\n    const val = parseFloat(m[1]);\n    const unit = m[2].toLowerCase();\n    const isGap = unit.indexOf('point') >= 0 || unit === 'pp';\n    const okPct = pcts.some(function (p) { return Math.abs(p - val) <= 0.15 || Math.abs(Math.round(p) - val) < 0.01; });\n    const okGap = diffs.some(function (d) { return Math.abs(d - val) <= 0.25 || Math.abs(Math.round(d) - val) < 0.01; });\n    if (isGap ? !(okGap || okPct) : !(okPct || okGap)) problems.push('Number ' + m[0] + ' does not match any cited fact');\n  }\n  const cntRe = /\\b\\d{1,3}(?:,\\d{3})+\\b|\\b\\d{3,6}\\b/g;\n  const allowed = [totalRespondents];\n  cited.forEach(function (f) { allowed.push(f.k, f.n); });\n  while ((m = cntRe.exec(text)) !== null) {\n    const val = parseInt(m[0].replace(/,/g, ''), 10);\n    if (val >= 1900 && val <= 2100) continue;\n    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 2);\n    if (after.indexOf('%') >= 0 || after.indexOf('.') === 0) continue;\n    if (allowed.indexOf(val) < 0) problems.push('Count ' + m[0] + ' does not match any cited fact');\n  }\n  if (/\\b(more|less|fewer|higher|lower|than|gap|versus|vs\\.?|compared|twice|double|half)\\b/i.test(text) && cited.length < 2) {\n    problems.push('Comparison claim cites fewer than two groups');\n  }\n  const small = cited.filter(function (f) { return f.n < 100; });\n  if (small.length) problems.push('Group too small to trust (n<100): ' + small.map(function (f) { return f.id + ' n=' + f.n; }).join(', '));\n  if (/\\b(because|causes?|caused|leads? to|due to|results? in|drives?|driven by)\\b/i.test(text)) {\n    problems.push('Causal language: the data only shows association');\n  }\n  const uniq = problems.filter(function (p, i) { return problems.indexOf(p) === i; });\n  return { pass: uniq.length === 0, problems: uniq, cited: cited };\n}\n\n// Final Fact Gate: re-checks the critic's final wording; anything that fails is cut, never shown.\nconst stats = $('Compute Survey Statistics').first().json;\nconst facts = stats.facts;\nconst draft = $('Validate Draft Citations').first().json.draft || {};\nconst critic = $input.first().json.output || {};\nconst QUESTIONS = {\n  Q1: 'What makes developers trust and like AI tools at work?',\n  Q2: 'Which kind of AI tool should we build next?',\n  Q3: 'Which developers should we win over first?'\n};\nconst warnings = [];\nconst out = [];\n['Q1', 'Q2', 'Q3'].forEach(function (qid) {\n  const cq = (critic.questions || []).filter(function (x) { return x.questionId === qid; })[0] || {};\n  const dq = (draft.questions || []).filter(function (x) { return x.questionId === qid; })[0] || {};\n  const audit = [];\n  const survivors = [];\n  (cq.reviews || []).forEach(function (rv) {\n    let verdict = String(rv.verdict || 'cut').toLowerCase();\n    let reason = rv.reason || '';\n    if (verdict !== 'cut') {\n      const chk = runChecks([rv.finalSentence, rv.number, rv.base], rv.factIds, facts, stats.totalRespondents);\n      if (!chk.pass) {\n        verdict = 'cut';\n        reason = 'Cut by automatic fact gate: ' + chk.problems.join('; ');\n      } else {\n        survivors.push({ id: rv.findingId, sentence: rv.finalSentence, number: rv.number, base: rv.base, groupSizes: rv.groupSizes, factIds: rv.factIds });\n      }\n    }\n    audit.push({ id: rv.findingId, verdict: verdict, sentence: rv.finalSentence || '', reason: reason,\n      checks: 'number: ' + (rv.checkNumber || '?') + ' | base: ' + (rv.checkBase || '?') + ' | claim: ' + (rv.checkClaim || '?') });\n  });\n  const keyIds = (cq.finalKeyFindingIds || []).map(String);\n  let key = survivors.filter(function (s) { return keyIds.indexOf(String(s.id)) >= 0; }).slice(0, 3);\n  survivors.forEach(function (s) { if (key.length < 2 && key.indexOf(s) < 0) key.push(s); });\n  if (survivors.length < 3) warnings.push(qid + ': only ' + survivors.length + ' finding(s) passed all three checks (target is at least 3).');\n\n  const keyFacts = [];\n  key.forEach(function (k) { (k.factIds || []).forEach(function (id) { if (facts[id]) keyFacts.push(id); }); });\n  let title = cq.finalTitle || dq.draftTitle || 'No verified insight';\n  const tChk = runChecks([title, cq.finalRecommendation], keyFacts.length ? keyFacts : ['none'], facts, stats.totalRespondents);\n  const numberProblems = tChk.problems.filter(function (p) { return p.indexOf('Number') === 0 || p.indexOf('Count') === 0; });\n  if (numberProblems.length) warnings.push(qid + ' title/recommendation: ' + numberProblems.join('; '));\n  if (key.length === 0) title = 'No finding passed verification for this question';\n\n  let chartIds = (cq.chartFactIds || []).map(String).filter(function (id) { return facts[id]; }).slice(0, 8);\n  if (chartIds.length < 2) chartIds = keyFacts.slice(0, 8);\n  const chart = chartIds.map(function (id) {\n    const f = facts[id];\n    let label = f.type === 'D' ? f.category : f.segment;\n    if (f.type === 'S') label = f.segment + ' | ' + f.control;\n    return { id: id, label: label, value: f.pct, n: f.n };\n  });\n  out.push({\n    questionId: qid, question: QUESTIONS[qid], title: title, titleCheck: cq.titleCheck || '',\n    keyFindings: key, recommendation: key.length ? (cq.finalRecommendation || '') : 'Collect more evidence before acting.',\n    chartTitle: cq.chartTitle || 'Share positive, by group', chart: chart,\n    probe: cq.probeVerdict || '', audit: audit, survivorCount: survivors.length\n  });\n});\nreturn [{ json: {\n  sourceFile: stats.sourceFile,\n  totalRespondents: stats.totalRespondents,\n  outcomeDefinitions: stats.outcomeDefinitions,\n  questions: out,\n  footnote: critic.footnote || draft.footnote || '',\n  limitations: critic.limitations || draft.limitations || [],\n  skepticalQuestions: critic.skepticalQuestions || draft.skepticalQuestions || [],\n  warnings: warnings\n} }];\n"
+      },
+      "id": "94e37c35-0f19-482a-9f3a-1257dfb00c67",
+      "name": "Final Fact Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build PDF Report: dependency-free PDF writer (Helvetica, vector bar charts).\nconst R = $input.first().json;\nconst W = 842, H = 595, M = 40;\nconst HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];\nfunction ascii(s) {\n  return String(s === undefined || s === null ? '' : s)\n    .replace(/[\\u2018\\u2019\\u201A]/g, \"'\").replace(/[\\u201C\\u201D\\u201E]/g, '\"')\n    .replace(/[\\u2013\\u2014\\u2212]/g, '-').replace(/\\u2026/g, '...').replace(/\\u00A0/g, ' ')\n    .replace(/[\\u2022\\u00B7]/g, '-').replace(/\\u2264/g, '<=').replace(/\\u2265/g, '>=')\n    .replace(/[^\\x20-\\x7E]/g, '');\n}\nfunction esc(s) { return ascii(s).replace(/\\\\/g, '\\\\\\\\').replace(/\\(/g, '\\\\(').replace(/\\)/g, '\\\\)'); }\nfunction width(s, size, bold) {\n  let w = 0; const t = ascii(s);\n  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); w += HW[c - 32] || 556; }\n  return w / 1000 * size * (bold ? 1.07 : 1);\n}\nfunction wrap(s, size, maxW, bold) {\n  const words = ascii(s).split(/\\s+/).filter(function (x) { return x; });\n  const out = []; let line = '';\n  words.forEach(function (wd) {\n    const t = line ? line + ' ' + wd : wd;\n    if (width(t, size, bold) <= maxW) { line = t; } else { if (line) out.push(line); line = wd; }\n  });\n  if (line) out.push(line);\n  return out.length ? out : [''];\n}\nconst pages = [];\nlet ops = [];\nfunction newPage() { ops = []; pages.push(ops); }\nfunction color(c) { return (c[0] / 255).toFixed(3) + ' ' + (c[1] / 255).toFixed(3) + ' ' + (c[2] / 255).toFixed(3); }\nfunction text(x, y, s, size, bold, c) {\n  ops.push('BT /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + color(c || [33, 37, 41]) + ' rg ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Td (' + esc(s) + ') Tj ET');\n}\nfunction rect(x, y, w, h, c) { ops.push(color(c) + ' rg ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + w.toFixed(1) + ' ' + h.toFixed(1) + ' re f'); }\nfunction para(x, y, s, size, maxW, bold, c, lead) {\n  const ls = wrap(s, size, maxW, bold); const l = lead || size * 1.3;\n  ls.forEach(function (ln, i) { text(x, y - i * l, ln, size, bold, c); });\n  return y - ls.length * l;\n}\nconst NAVY = [20, 45, 90], BLUE = [52, 110, 200], GREY = [110, 115, 125], LIGHT = [235, 240, 248], RED = [180, 40, 40];\n\n// Cover\nnewPage();\nrect(0, 0, W, H, NAVY);\ntext(M, 400, 'AI Coding Tools: Developer Survey Insights', 30, true, [255, 255, 255]);\ntext(M, 365, 'Three client questions, answered from verified survey findings', 15, false, [210, 220, 240]);\ntext(M, 300, 'Source: ' + R.sourceFile, 11, false, [210, 220, 240]);\ntext(M, 283, 'Respondents in file: ' + Number(R.totalRespondents).toLocaleString('en-US') + '  |  Generated: ' + new Date().toISOString().slice(0, 10), 11, false, [210, 220, 240]);\nlet cy = 240;\ncy = para(M, cy, 'Method: every number was computed in code from the uploaded file and cited by fact ID. An analyst agent drafted findings, a critic agent applied the number / base / claim checks, and an automatic gate cut any sentence whose numbers did not match the data. Figures are unweighted shares of people who answered each question.', 10, W - 2 * M, false, [210, 220, 240]);\n\n// One slide per question\n(R.questions || []).forEach(function (q) {\n  newPage();\n  rect(0, H - 34, W, 34, NAVY);\n  text(M, H - 22, q.questionId + '  |  ' + q.question, 11, true, [255, 255, 255]);\n  let y = para(M, H - 66, q.title, 19, W - 2 * M, true, NAVY, 23);\n  y -= 8;\n  const top = y;\n  // Chart (left)\n  const cx = M, cw = 380;\n  text(cx, top - 4, q.chartTitle, 11, true, [33, 37, 41]);\n  const bars = (q.chart || []).slice(0, 8);\n  const maxV = Math.max.apply(null, bars.map(function (b) { return b.value; }).concat([1]));\n  const labelW = 150, barMax = cw - labelW - 60, bh = 18, gap = 9;\n  let by = top - 30;\n  bars.forEach(function (b) {\n    const lbl = wrap(b.label, 8, labelW - 6)[0];\n    text(cx, by + 5, lbl, 8, false, [60, 64, 70]);\n    rect(cx + labelW, by, barMax, bh, LIGHT);\n    rect(cx + labelW, by, Math.max(2, barMax * b.value / maxV), bh, BLUE);\n    text(cx + labelW + barMax + 6, by + 5, b.value + '%', 9, true, [33, 37, 41]);\n    text(cx + labelW, by - 9, 'n=' + Number(b.n).toLocaleString('en-US') + ' (' + b.id + ')', 6.5, false, GREY);\n    by -= bh + gap + 6;\n  });\n  if (!bars.length) text(cx, by, 'No verified data available for a chart.', 9, false, GREY);\n  // Findings (right)\n  const fx = 450, fw = W - fx - M;\n  let fy = top - 4;\n  text(fx, fy, 'Key findings', 11, true, [33, 37, 41]);\n  fy -= 18;\n  (q.keyFindings || []).forEach(function (k, i) {\n    fy = para(fx + 12, fy, k.sentence, 9.5, fw - 12, false, [33, 37, 41], 12);\n    text(fx, fy + 12 * wrap(k.sentence, 9.5, fw - 12).length, String(i + 1) + '.', 9.5, true, BLUE);\n    fy = para(fx + 12, fy - 1, k.number + ' of ' + k.base + '  |  groups: ' + k.groupSizes, 7.5, fw - 12, false, GREY, 9.5);\n    fy -= 8;\n  });\n  if (!(q.keyFindings || []).length) fy = para(fx, fy, 'No finding passed all checks for this question.', 9.5, fw, false, RED);\n  fy -= 4;\n  rect(fx, fy - 4, 3, 14, BLUE);\n  text(fx + 9, fy, 'Recommendation', 11, true, [33, 37, 41]);\n  fy = para(fx + 9, fy - 16, q.recommendation, 9.5, fw - 9, false, [33, 37, 41], 12);\n  // Footnote\n  const foot = 'Survey coverage: ' + R.footnote + ' Unweighted shares of respondents who answered each question; associations, not causes.';\n  para(M, 46, foot, 7, W - 2 * M, false, GREY, 8.5);\n});\n\n// Verification audit\nnewPage();\nlet ay = H - M;\nfunction ensure(space) { if (ay - space < M) { newPage(); ay = H - M; } }\ntext(M, ay, 'Verification audit: every candidate finding and what happened to it', 15, true, NAVY);\nay -= 24;\n(R.warnings || []).forEach(function (w) { ensure(14); ay = para(M, ay, 'WARNING: ' + w, 9, W - 2 * M, true, RED); });\n(R.questions || []).forEach(function (q) {\n  ensure(40);\n  ay -= 6;\n  text(M, ay, q.questionId + ' - ' + q.question + ' (' + q.survivorCount + ' passed)', 11, true, [33, 37, 41]);\n  ay -= 16;\n  (q.audit || []).forEach(function (a) {\n    const lines = wrap(a.sentence, 8.5, W - 2 * M - 70).length + wrap(a.reason, 7.5, W - 2 * M - 70).length + 1;\n    ensure(lines * 11 + 6);\n    const vc = a.verdict === 'cut' ? RED : (a.verdict === 'fix' ? [190, 120, 20] : [30, 130, 60]);\n    text(M, ay, a.id + ' ' + a.verdict.toUpperCase(), 8.5, true, vc);\n    ay = para(M + 70, ay, a.sentence, 8.5, W - 2 * M - 70, false, [33, 37, 41], 10.5);\n    ay = para(M + 70, ay, a.checks + ' | ' + a.reason, 7.5, W - 2 * M - 70, false, GREY, 9.5);\n    ay -= 5;\n  });\n  if (q.probe) { ensure(30); ay = para(M, ay, 'Deep-dive on most surprising finding: ' + q.probe, 8.5, W - 2 * M, false, [33, 37, 41], 10.5); ay -= 4; }\n  if (q.titleCheck) { ensure(20); ay = para(M, ay, 'Why a reasonable person could disagree with the title: ' + q.titleCheck, 8, W - 2 * M, false, GREY, 10); ay -= 4; }\n});\n\n// Extensions\nensure(120);\nay -= 10;\ntext(M, ay, 'Skeptical head of product: three toughest questions', 13, true, NAVY);\nay -= 18;\n(R.skepticalQuestions || []).forEach(function (s, i) { ensure(30); ay = para(M, ay, (i + 1) + '. ' + s, 9, W - 2 * M, false, [33, 37, 41], 11.5); ay -= 4; });\nensure(60);\nay -= 8;\ntext(M, ay, 'What this survey cannot tell you', 13, true, NAVY);\nay -= 18;\n(R.limitations || []).forEach(function (s) { ensure(30); ay = para(M, ay, '- ' + s, 9, W - 2 * M, false, [33, 37, 41], 11.5); ay -= 4; });\nensure(30);\nay = para(M, ay - 6, 'Outcome definitions used: ' + (R.outcomeDefinitions || []).join(' | '), 7.5, W - 2 * M, false, GREY, 9.5);\n\n// Page numbers\npages.forEach(function (p, i) {\n  p.push('BT /F1 7 Tf 0.5 0.5 0.5 rg ' + (W - M - 30) + ' 18 Td (' + (i + 1) + ' / ' + pages.length + ') Tj ET');\n});\n\n// Assemble PDF objects\nconst objs = [];\nobjs[1] = '<< /Type /Catalog /Pages 2 0 R >>';\nobjs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';\nobjs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';\nconst kids = [];\npages.forEach(function (p, i) {\n  const pid = 5 + i * 2, cid = 6 + i * 2;\n  const stream = p.join('\\n');\n  objs[cid] = '<< /Length ' + stream.length + ' >>\\nstream\\n' + stream + '\\nendstream';\n  objs[pid] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cid + ' 0 R >>';\n  kids.push(pid + ' 0 R');\n});\nobjs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>';\nlet pdf = '%PDF-1.4\\n';\nconst offsets = [];\nfor (let i = 1; i < objs.length; i++) { offsets[i] = pdf.length; pdf += i + ' 0 obj\\n' + objs[i] + '\\nendobj\\n'; }\nconst xref = pdf.length;\npdf += 'xref\\n0 ' + objs.length + '\\n0000000000 65535 f \\n';\nfor (let i = 1; i < objs.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \\n';\npdf += 'trailer\\n<< /Size ' + objs.length + ' /Root 1 0 R >>\\nstartxref\\n' + xref + '\\n%%EOF';\n\nconst fileName = 'AI_Survey_Insights_' + new Date().toISOString().slice(0, 10) + '.pdf';\nconst binary = await this.helpers.prepareBinaryData(Buffer.from(pdf, 'latin1'), fileName, 'application/pdf');\nconst summary = (R.questions || []).map(function (q) {\n  return '<p><b>' + q.questionId + ' - ' + q.question + '</b><br>' + ascii(q.title) + '<br><i>' + q.survivorCount + ' finding(s) passed all checks.</i></p>';\n}).join('');\nconst warn = (R.warnings || []).length ? '<p style=\"color:#b42828\"><b>Warnings:</b><br>' + R.warnings.map(ascii).join('<br>') + '</p>' : '';\nreturn [{ json: { fileName: fileName, pages: pages.length, emailHtml: '<p>The verified insight report for <b>' + ascii(R.sourceFile) + '</b> (' + R.totalRespondents + ' respondents) is attached.</p>' + summary + warn }, binary: { data: binary } }];\n"
+      },
+      "id": "7e67d7e7-2f8f-4ca4-8e68-98f5ac543883",
+      "name": "Build PDF Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_REPORT_RECIPIENT_EMAIL",
+        "subject": "=AI survey insight report - {{ $json.fileName }}",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "id": "9e583400-e95f-437e-86c0-7dd92b0f4b01",
+      "name": "Email PDF Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2080,
+        128
+      ],
+      "webhookId": "2f6b4c7b-f8dd-49e8-b960-207e23193654"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "headerRow": true,
+          "includeEmptyCells": true
+        }
+      },
+      "id": "2c4741fd-31c1-4b1d-96e4-90bb78d56f97",
+      "name": "Read Excel Rows",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download Survey File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Survey File": {
+      "main": [
+        [
+          {
+            "node": "Is CSV or TSV?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is CSV or TSV?": {
+      "main": [
+        [
+          {
+            "node": "Compute Survey Statistics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Excel Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Survey Statistics": {
+      "main": [
+        [
+          {
+            "node": "Analyst Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst Agent": {
+      "main": [
+        [
+          {
+            "node": "Validate Draft Citations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyst Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst Findings Format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analyst Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Draft Citations": {
+      "main": [
+        [
+          {
+            "node": "Critic Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Agent": {
+      "main": [
+        [
+          {
+            "node": "Final Fact Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Critic Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Verdict Format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Critic Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Fact Gate": {
+      "main": [
+        [
+          {
+            "node": "Build PDF Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build PDF Report": {
+      "main": [
+        [
+          {
+            "node": "Email PDF Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Excel Rows": {
+      "main": [
+        [
+          {
+            "node": "Compute Survey Statistics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "0e7ef1de-3169-462a-9e4a-30b26369c6e8",
+      "name": "Compute survey facts",
+      "nodeIds": [
+        "262e9f90-a719-441e-aeb1-58c5ec99dc1a",
+        "75d64a58-0d97-42b2-8099-d6e69c899911",
+        "2c4741fd-31c1-4b1d-96e4-90bb78d56f97",
+        "775a474e-1f42-4859-b315-e1e942ec5448"
+      ],
+      "description": "Reads the uploaded Excel or CSV and calculates every share and group size in code, each with a citable fact ID"
+    },
+    {
+      "id": "ff789010-e0eb-4b1c-a9d3-4f2d734a08e4",
+      "name": "Draft findings",
+      "nodeIds": [
+        "1677ddc3-abad-470b-b232-55fccefc1005",
+        "348ecd33-8554-4358-a36e-1f6e559f8a0a",
+        "73b7370c-099a-4113-bfbf-414cb53736f0",
+        "fc5f1b02-7da6-4670-a9cf-b01fcb062c51"
+      ],
+      "description": "Analyst writes candidate findings citing only fact IDs; code then checks every number and group size"
+    },
+    {
+      "id": "752eeccc-026a-4edb-9071-33b983fe7a54",
+      "name": "Verify findings",
+      "nodeIds": [
+        "a9c0a124-2ee0-4d7c-8171-5b1ed80837f0",
+        "88ca6c56-9b1a-4a21-8279-0dc99683324c",
+        "1a822d00-a325-4065-a1ff-1847b8dfc634",
+        "94e37c35-0f19-482a-9f3a-1257dfb00c67"
+      ],
+      "description": "Critic keeps, fixes or cuts each finding; a final code gate drops anything whose numbers still do not match"
+    },
+    {
+      "id": "2d986fca-6a8b-40e7-87b4-e7923f864fa5",
+      "name": "Deliver PDF report",
+      "nodeIds": [
+        "7e67d7e7-2f8f-4ca4-8e68-98f5ac543883",
+        "9e583400-e95f-437e-86c0-7dd92b0f4b01"
+      ],
+      "description": "Lays out one slide per client question plus an audit page, then emails the PDF"
+    }
+  ]
+}

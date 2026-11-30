@@ -5,12 +5,12 @@ No credential secrets are stored in these workflow JSON files. Add credentials i
 | Integration | Projects |
 |---|---|
 | OpenRouter | feature-prioritization, finance-reporting, travel-planner, RAG assistant, release-readiness |
-| OpenAI | daily digest, finance-reporting, travel-planner, RAG assistant |
-| Google Sheets / Drive | daily digest, travel-planner, RAG assistant, release-readiness |
+| OpenAI | daily digest, finance-reporting, travel-planner, RAG assistant, AI survey report |
+| Google Sheets / Drive | daily digest, travel-planner, RAG assistant, release-readiness, AI survey report |
 | Pinecone | finance-reporting, RAG assistant |
 | Cohere | finance-reporting, RAG assistant |
 | Slack | daily digest |
-| Gmail | finance-reporting, LinkedIn poster, release-readiness |
+| Gmail | finance-reporting, LinkedIn poster, release-readiness, AI survey report |
 | LinkedIn | LinkedIn poster |
 | Brave Search | LinkedIn poster; community package `@brave/n8n-nodes-brave-search` |
 | Anthropic | LinkedIn poster |
